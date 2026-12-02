@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Engineering Lab UAS Mikrokontroler &amp; Antarmuka (2AEA1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lab: {
+              darkBg: '#060a12',
+              darkPanel: '#0d1524',
+              darkCard: '#131f35',
+              darkBorder: '#223454',
+              lightBg: '#f4f7fb',
+              lightPanel: '#ffffff',
+              lightCard: '#eef3f9',
+              lightBorder: '#cbd8e8',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    html:not(.dark) {
+      color-scheme: light;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .formula-box {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .nav-item-active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(16, 185, 129, 0.14));
+      border-color: #22d3ee !important;
+      color: #67e8f9 !important;
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.14);
+    }
+    html:not(.dark) .nav-item-active {
+      background: linear-gradient(135deg, rgba(8, 145, 178, 0.14), rgba(5, 150, 105, 0.1));
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.12);
+    }
+    input[type="range"] {
+      accent-color: #06b6d4;
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .print-clean {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-lab-darkBg text-slate-100 dark:bg-lab-darkBg dark:text-slate-100 [&:not(.dark)]:bg-lab-lightBg [&:not(.dark)]:text-slate-900">
+
+  <!-- Banner Notifikasi Toast (Tanpa alert()) -->
+  <div id="toastNotice" role="status" aria-live="polite" class="no-print hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-900 border border-cyan-400/50 text-cyan-100 text-xs font-mono shadow-2xl">
+    <span id="toastText">Siap.</span>
+  </div>
+
+  <!-- Drawer Navigasi Mobile -->
+  <div id="mobileDrawerBackdrop" class="no-print fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-xs hidden"></div>
+  <aside id="mobileDrawer" aria-label="Menu Navigasi Mobile" class="no-print fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[85vw] -translate-x-full transition-transform duration-200 bg-lab-darkPanel border-r border-lab-darkBorder p-5 flex flex-col justify-between overflow-y-auto">
+    <div class="space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-lab-darkBorder">
+        <div>
+          <p class="text-[11px] font-mono text-cyan-400 font-semibold">2AEA1 • UAS</p>
+          <p class="text-sm font-bold text-white">Navigasi Multipage</p>
+        </div>
+        <button id="btnCloseDrawer" type="button" class="p-2 rounded-lg bg-lab-darkCard text-slate-300 hover:text-white border border-lab-darkBorder text-xs font-mono">
+          ✕
+        </button>
+      </div>
+      <nav id="mobileNavList" class="flex flex-col gap-1.5"></nav>
+    </div>
+    <div class="pt-4 border-t border-lab-darkBorder text-[11px] font-mono text-slate-400 space-y-1">
+      <p>Shortcut: Alt + 1..6 atau ← / →</p>
+      <p>4 Soal • Sifat: Open Book</p>
+    </div>
+  </aside>
+
+  <!-- Topbar Navigasi Multipage -->
+  <header class="no-print sticky top-0 z-30 backdrop-blur-md bg-lab-darkPanel/90 border-b border-lab-darkBorder transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-lab-darkBorder/70">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btnOpenDrawer" type="button" aria-label="Buka Menu" class="lg:hidden p-2.5 rounded-xl bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder text-cyan-300 text-xs font-mono shrink-0">
+            ☰
+          </button>
+          <a href="#/beranda" class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 border border-cyan-400/40 flex items-center justify-center font-mono font-bold text-cyan-300 text-sm shrink-0">
+            2A
+          </a>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-bold truncate">Mikrokontroler &amp; Antarmuka • 2AEA1</span>
+              <span class="px-2 py-0.5 text-[10px] font-mono font-semibold rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                4 SOAL • OPEN BOOK
+              </span>
+            </div>
+            <p class="text-sm sm:text-base font-extrabold text-white truncate">Engineering Lab &amp; Portal Persiapan UAS</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div class="hidden sm:flex flex-col items-end">
+            <span class="text-[10px] font-mono text-slate-400">PROGRES BELAJAR</span>
+            <span id="progressSummaryText" class="text-xs font-mono font-semibold text-emerald-300">0 / 4 Topik Selesai</span>
+          </div>
+          <div class="hidden sm:block w-24 h-2 rounded-full bg-lab-darkCard border border-lab-darkBorder overflow-hidden">
+            <div id="progressBarFill" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <button id="btnThemeToggle" type="button" title="Ganti Tema Gelap / Terang" class="px-3 py-2 rounded-xl bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder text-xs font-mono font-semibold text-amber-300 transition">
+            <span id="themeIconLabel">☀ Terang</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Navigasi Desktop 6 Rute -->
+      <nav aria-label="Rute Multipage Utama" class="hidden lg:flex items-center gap-1.5 pt-3 overflow-x-auto">
+        <a data-route="#/beranda" href="#/beranda" class="route-link nav-item-active px-3 py-2 rounded-xl border border-lab-darkBorder bg-lab-darkCard/70 text-xs font-semibold whitespace-nowrap transition">
+          1. Beranda <span class="opacity-60 font-mono">[Alt+1]</span>
+        </a>
+        <a data-route="#/signal-conditioning" href="#/signal-conditioning" class="route-link px-3 py-2 rounded-xl border border-lab-darkBorder bg-lab-darkCard/70 hover:bg-lab-darkCard text-xs font-semibold text-slate-200 whitespace-nowrap transition">
+          2. Signal Conditioning <span class="opacity-60 font-mono">[Alt+2]</span>
+        </a>
+        <a data-route="#/sinyal-soc" href="#/sinyal-soc" class="route-link px-3 py-2 rounded-xl border border-lab-darkBorder bg-lab-darkCard/70 hover:bg-lab-darkCard text-xs font-semibold text-slate-200 whitespace-nowrap transition">
+          3. Sinyal SOC <span class="opacity-60 font-mono">[Alt+3]</span>
+        </a>
+        <a data-route="#/pwm" href="#/pwm" class="route-link px-3 py-2 rounded-xl border border-lab-darkBorder bg-lab-darkCard/70 hover:bg-lab-darkCard text-xs font-semibold text-slate-200 whitespace-nowrap transition">
+          4. PWM <span class="opacity-60 font-mono">[Alt+4]</span>
+        </a>
+        <a data-route="#/bus-manajemen" href="#/bus-manajemen" class="route-link px-3 py-2 rounded-xl border border-lab-darkBorder bg-lab-darkCard/70 hover:bg-lab-darkCard text-xs font-semibold text-slate-200 whitespace-nowrap transition">
+          5. Address &amp; Data Bus <span class="opacity-60 font-mono">[Alt+5]</span>
+        </a>
+        <a data-route="#/rumus-openbook" href="#/rumus-openbook" class="route-link px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-200 whitespace-nowrap transition">
+          6. Cheat Sheet Open Book <span class="opacity-60 font-mono">[Alt+6]</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Breadcrumb & Status Rute -->
+  <div class="no-print max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-lab-darkPanel/80 border border-lab-darkBorder rounded-xl px-4 py-2.5">
+      <div id="breadcrumbBar" class="flex items-center gap-1.5 font-mono text-slate-300">
+        <span class="text-cyan-400 font-bold">Beranda</span>
+        <span>/</span>
+        <span>Overview</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono">
+        <span id="activeHashPill" class="px-2 py-0.5 rounded bg-lab-darkCard text-cyan-300 border border-lab-darkBorder">#/beranda</span>
+        <span id="pageNumberIndicator" class="text-amber-300">Halaman 1 / 6</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kontainer Utama Halaman Multipage -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 1: BERANDA (#/beranda)                                        -->
+    <!-- ===================================================================== -->
+    <section id="view-beranda" class="page-view space-y-6">
+      <!-- Hero Engineering Lab -->
+      <div class="print-clean rounded-2xl bg-gradient-to-br from-cyan-950/55 via-lab-darkPanel to-lab-darkCard border border-lab-darkBorder p-6 sm:p-8 shadow-xl">
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="px-3 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-400/35 text-xs font-mono font-bold">
+            KELAS 2AEA1 • MIKROKONTROLER &amp; ANTARMUKA
+          </span>
+          <span class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 text-xs font-mono font-bold">
+            4 SOAL UAS
+          </span>
+          <span class="px-3 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/35 text-xs font-mono font-bold">
+            OPEN BOOK
+          </span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+          Portal Laboratorium &amp; Panduan UAS Mikrokontroler dan Antarmuka
+        </h1>
+        <p class="mt-3 text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed">
+          Dirancang khusus untuk persiapan UAS <strong>2AEA1</strong> (4 soal, sifat <em>Open Book</em>). Setiap rute halaman menyajikan teori komprehensif, rumus beserta definisi variabel dan satuan, serta simulasi osiloskop / logic analyzer / bus analyzer interaktif berbasis HTML5 Canvas.
+        </p>
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <a href="#/signal-conditioning" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition shadow-lg">
+            Mulai Simulasi Topik 1 →
+          </a>
+          <a href="#/rumus-openbook" class="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 font-semibold text-xs sm:text-sm transition">
+            Buka Cheat Sheet Rumus Open Book
+          </a>
+        </div>
+      </div>
+
+      <!-- Ringkasan Alur Sistem Akuisisi & Antarmuka -->
+      <div class="print-clean rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-white">Alur Sistem Akuisisi Sinyal, Kendali &amp; Antarmuka Bus</h2>
+          <span class="text-xs font-mono text-cyan-300">ARSITEKTUR SISTEM TERPADU</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono">
+          <div class="p-3.5 rounded-xl bg-lab-darkCard border border-cyan-500/30">
+            <span class="text-cyan-400 font-bold">BLOK 01 • SENSOR → ADC</span>
+            <p class="text-white font-semibold mt-1">Signal Conditioning</p>
+            <p class="text-slate-300 font-sans mt-1">Scaling, level shifting, filter anti-aliasing RC, buffer impedansi, dan clamping proteksi.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-lab-darkCard border border-amber-500/30">
+            <span class="text-amber-400 font-bold">BLOK 02 • TRIGGER &amp; KONVERSI</span>
+            <p class="text-white font-semibold mt-1">Sinyal SOC &amp; SAR ADC</p>
+            <p class="text-slate-300 font-sans mt-1">Pemicuan SOC, fase akuisisi t_acq &amp; konversi T_conv, sinyal BUSY/EOC, serta pembacaan polling/interrupt.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-lab-darkCard border border-emerald-500/30">
+            <span class="text-emerald-400 font-bold">BLOK 03 • AKTUASI &amp; DAC</span>
+            <p class="text-white font-semibold mt-1">PWM &amp; Timer</p>
+            <p class="text-slate-300 font-sans mt-1">Pengaturan duty cycle, frekuensi Fast/Phase-Correct PWM, nilai TOP/OCR, serta tegangan/daya rata-rata.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-lab-darkCard border border-rose-500/30">
+            <span class="text-rose-400 font-bold">BLOK 04 • MEMORI &amp; I/O</span>
+            <p class="text-white font-semibold mt-1">Address &amp; Data Bus</p>
+            <p class="text-slate-300 font-sans mt-1">Pemetaan alamat 2^n, dekoding /CS, tri-state Hi-Z vs contention, serta demultipleks ALE/latch.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Kartu Topik Utama + Kartu Cheat Sheet -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <a href="#/signal-conditioning" class="group rounded-2xl bg-lab-darkPanel hover:bg-lab-darkCard border border-lab-darkBorder hover:border-cyan-400/60 p-5 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono text-cyan-400 mb-2">
+              <span>TOPIK 01 • KISI-KISI UAS</span>
+              <span>#/signal-conditioning →</span>
+            </div>
+            <h3 class="text-lg font-bold text-white group-hover:text-cyan-300 transition">ADC: Signal Conditioning</h3>
+            <p class="mt-1.5 text-sm text-slate-300 leading-relaxed">
+              Scaling op-amp &amp; voltage divider, level shifting bipolar ke unipolar, anti-aliasing filter RC &amp; Nyquist, buffering impedansi, proteksi clamping, serta rumus LSB, Dout, Eq, dan SQNR.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-lab-darkBorder/70 flex items-center justify-between text-xs font-mono">
+            <span id="cardBadgeSC" class="text-slate-400">Status: Belum ditandai selesai</span>
+            <span class="text-cyan-300 font-semibold">Buka Lab →</span>
+          </div>
+        </a>
+
+        <a href="#/sinyal-soc" class="group rounded-2xl bg-lab-darkPanel hover:bg-lab-darkCard border border-lab-darkBorder hover:border-amber-400/60 p-5 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono text-amber-400 mb-2">
+              <span>TOPIK 02 • KISI-KISI UAS</span>
+              <span>#/sinyal-soc →</span>
+            </div>
+            <h3 class="text-lg font-bold text-white group-hover:text-amber-300 transition">ADC: Sinyal SOC (Start of Conversion)</h3>
+            <p class="mt-1.5 text-sm text-slate-300 leading-relaxed">
+              Sinyal SOC, EOC/DRDY, BUSY, OE/RD, CLK; pemicuan software, timer, &amp; free-running; tahapan SAR ADC; bahaya re-triggering saat BUSY; polling vs interrupt; serta rumus T_conv &amp; fs_max.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-lab-darkBorder/70 flex items-center justify-between text-xs font-mono">
+            <span id="cardBadgeSOC" class="text-slate-400">Status: Belum ditandai selesai</span>
+            <span class="text-amber-300 font-semibold">Buka Lab →</span>
+          </div>
+        </a>
+
+        <a href="#/pwm" class="group rounded-2xl bg-lab-darkPanel hover:bg-lab-darkCard border border-lab-darkBorder hover:border-emerald-400/60 p-5 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono text-emerald-400 mb-2">
+              <span>TOPIK 03 • KISI-KISI UAS</span>
+              <span>#/pwm →</span>
+            </div>
+            <h3 class="text-lg font-bold text-white group-hover:text-emerald-300 transition">PWM (Pulse Width Modulation)</h3>
+            <p class="mt-1.5 text-sm text-slate-300 leading-relaxed">
+              Periode, duty cycle, tegangan &amp; daya rata-rata, Vrms; Fast PWM vs Phase-Correct PWM; TOP &amp; OCR; resolusi bit; desain motor DC, LED, &amp; filter RC DAC; plus simulasi ripple filter.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-lab-darkBorder/70 flex items-center justify-between text-xs font-mono">
+            <span id="cardBadgePWM" class="text-slate-400">Status: Belum ditandai selesai</span>
+            <span class="text-emerald-300 font-semibold">Buka Lab →</span>
+          </div>
+        </a>
+
+        <a href="#/bus-manajemen" class="group rounded-2xl bg-lab-darkPanel hover:bg-lab-darkCard border border-lab-darkBorder hover:border-rose-400/60 p-5 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono text-rose-400 mb-2">
+              <span>TOPIK 04 • KISI-KISI UAS</span>
+              <span>#/bus-manajemen →</span>
+            </div>
+            <h3 class="text-lg font-bold text-white group-hover:text-rose-300 transition">Manajemen Address Bus &amp; Data Bus</h3>
+            <p class="mt-1.5 text-sm text-slate-300 leading-relaxed">
+              Address/Data/Control bus, 2^n lokasi alamat, konversi KB/MB/GB, ekspansi seri/paralel, tri-state Hi-Z vs bus contention, multiplexed bus + ALE/latch, full vs partial decoding, &amp; logika /CS.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-lab-darkBorder/70 flex items-center justify-between text-xs font-mono">
+            <span id="cardBadgeBus" class="text-slate-400">Status: Belum ditandai selesai</span>
+            <span class="text-rose-300 font-semibold">Buka Lab →</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Kartu Pintasan Cheat Sheet Open Book -->
+      <div class="print-clean rounded-2xl bg-amber-950/30 border border-amber-400/35 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="space-y-1">
+          <span class="text-xs font-mono font-bold text-amber-300">REFERENSI CEPAT SAAT UJIAN</span>
+          <h3 class="text-base sm:text-lg font-bold text-white">Halaman Cheat Sheet &amp; Kumpulan Rumus Open Book (#/rumus-openbook)</h3>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Filter rumus per topik atau kata kunci, cek definisi simbol &amp; satuan, hindari jebakan soal UAS, salin rumus, atau cetak halaman menjadi PDF.
+          </p>
+        </div>
+        <a href="#/rumus-openbook" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm whitespace-nowrap transition self-start sm:self-center">
+          Buka Cheat Sheet →
+        </a>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 2: ADC SIGNAL CONDITIONING (#/signal-conditioning)            -->
+    <!-- ===================================================================== -->
+    <section id="view-signal-conditioning" class="page-view hidden space-y-6">
+      <div class="print-clean rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-mono uppercase text-cyan-400 font-bold">Halaman 2 / 6 • Topik 01</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">ADC: Signal Conditioning (Pengkondisian Sinyal)</h1>
+          </div>
+          <label class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lab-darkCard border border-lab-darkBorder text-xs font-mono cursor-pointer hover:border-cyan-400/50">
+            <input type="checkbox" data-complete-topic="sc" class="topic-complete-cb accent-cyan-400" />
+            <span class="text-cyan-200 font-semibold">Tandai Selesai</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Simulasi Osiloskop Dual-Trace & Kuantisasi ADC -->
+      <div class="no-print rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-lab-darkBorder">
+          <div>
+            <h2 class="text-lg font-bold text-white">Simulasi Osiloskop Signal Conditioning, Filter RC &amp; Kuantisasi ADC</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Uji pemetaan rentang sensor ke rentang ADC, frekuensi sinyal vs frekuensi sampling (Nyquist), filter RC low-pass, dan proteksi clamping.</p>
+          </div>
+          <button id="scResetBtn" type="button" class="px-3 py-1.5 rounded-xl bg-lab-darkCard hover:bg-slate-800 border border-cyan-500/35 text-xs font-mono text-cyan-300 self-start sm:self-auto">
+            Reset Parameter
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5">
+          <!-- Kontrol -->
+          <div class="lg:col-span-5 space-y-3.5">
+            <div class="p-3.5 rounded-xl bg-lab-darkCard border border-lab-darkBorder space-y-3">
+              <h3 class="text-xs font-mono font-bold text-cyan-300 uppercase">1. Rentang Sensor &amp; Sinyal Input</h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Vin_min (V)</label>
+                  <input id="scInMin" type="number" step="0.5" value="-5" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Vin_max (V)</label>
+                  <input id="scInMax" type="number" step="0.5" value="5" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">Amplitudo Puncak Sinyal (Vpk)</span>
+                  <span id="scAmpLabel" class="font-mono text-cyan-300 font-semibold">5.00 V</span>
+                </div>
+                <input id="scAmpSlider" type="range" min="0.5" max="8" step="0.1" value="5" class="w-full" />
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300">f_sinyal (Hz)</span>
+                    <span id="scFreqLabel" class="font-mono text-cyan-300">200 Hz</span>
+                  </div>
+                  <input id="scFreqSlider" type="range" min="50" max="2000" step="25" value="200" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300">f_sampling (Hz)</span>
+                    <span id="scFsLabel" class="font-mono text-amber-300">1000 Hz</span>
+                  </div>
+                  <input id="scFsSlider" type="range" min="150" max="4000" step="50" value="1000" class="w-full" />
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-lab-darkCard border border-lab-darkBorder space-y-3">
+              <h3 class="text-xs font-mono font-bold text-amber-300 uppercase">2. Target ADC, Filter RC &amp; Clamping</h3>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Vout_min (V)</label>
+                  <input id="scOutMin" type="number" step="0.1" value="0" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Vout_max (V)</label>
+                  <input id="scOutMax" type="number" step="0.1" value="5" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Vref ADC (V)</label>
+                  <input id="scVref" type="number" step="0.1" min="0.5" value="5" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Resolusi N</label>
+                  <select id="scResBits" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                    <option value="8">8-bit</option>
+                    <option value="10" selected>10-bit</option>
+                    <option value="12">12-bit</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">R Filter (kΩ)</label>
+                  <input id="scFilterR" type="number" step="0.5" min="0.1" value="10" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">C Filter (nF)</label>
+                  <input id="scFilterC" type="number" step="5" min="0.1" value="100" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-200">
+                  <input id="scUseFilter" type="checkbox" checked class="accent-cyan-400" />
+                  <span>Filter RC Low-Pass</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-200">
+                  <input id="scUseClamp" type="checkbox" checked class="accent-emerald-400" />
+                  <span>Clamping 0..Vref</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Canvas & Readout Live -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="rounded-xl bg-lab-darkBg border border-lab-darkBorder p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono mb-2">
+                <span class="text-slate-400">Abu = Sensor Asli • Cyan = Terkondisi + Filter • Kuning = Tangga ADC</span>
+                <div class="flex items-center gap-2">
+                  <span id="scNyquistBadge" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">NYQUIST OK</span>
+                  <span id="scClipBadge" class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">NO CLIP</span>
+                </div>
+              </div>
+              <canvas id="scScopeCanvas" height="270"></canvas>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Gain (m) &amp; V_offset</span>
+                <p id="scReadSlope" class="text-xs sm:text-sm font-mono font-bold text-cyan-300 mt-0.5">m = 0.500 | Vo = 2.50V</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Puncak V_out ADC</span>
+                <p id="scReadVout" class="text-xs sm:text-sm font-mono font-bold text-amber-300 mt-0.5">5.000 V</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">1 LSB &amp; Eq Maks</span>
+                <p id="scReadLSB" class="text-xs sm:text-sm font-mono font-bold text-emerald-300 mt-0.5">4.883 mV (±2.44mV)</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Kode Puncak (Desimal)</span>
+                <p id="scReadDec" class="text-xs sm:text-sm font-mono font-bold text-white mt-0.5">1023</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Hex &amp; Biner Puncak</span>
+                <p id="scReadHexBin" class="text-xs font-mono font-bold text-cyan-200 mt-1 truncate">0x3FF | 1111111111</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">f_c RC &amp; SQNR Ideal</span>
+                <p id="scReadFcSqnr" class="text-xs sm:text-sm font-mono font-bold text-rose-300 mt-0.5">159.2Hz | 62.0dB</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teori & Kumpulan Rumus Halaman 2 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <article class="print-clean lg:col-span-7 rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-4">
+          <h2 class="text-lg font-bold text-cyan-300">Teori Lengkap: ADC Signal Conditioning</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            <strong>Signal conditioning</strong> adalah proses penyesuaian sinyal analog dari sensor sebelum masuk ke pin input ADC mikrokontroler. Sinyal sensor mentah sering memiliki keterbatasan fisik yang membuat pembacaan langsung tidak akurat atau membahayakan pin mikrokontroler.
+          </p>
+
+          <div class="space-y-2.5 text-sm text-slate-300">
+            <h3 class="font-bold text-white">Kendala Sinyal Sensor &amp; Tujuan Utama</h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Amplitudo Kecil (mV):</strong> Sinyal milivolt (misal termokopel atau jembatan Wheatstone) hanya memanfaatkan sebagian kecil rentang ADC jika tidak dikuatkan, sehingga resolusi efektif turun.</li>
+              <li><strong>Bipolar / Offset Negatif:</strong> Banyak ADC mikrokontroler hanya menerima tegangan unipolar positif (0 V s.d. Vref). Tegangan negatif berisiko merusak pin atau terpotong pada 0.</li>
+              <li><strong>Impedansi Sumber Tinggi:</strong> Sensor berimpedansi tinggi mengalami penurunan tegangan akibat beban input atau pengisian kapasitor <em>Sample-and-Hold</em> (S&amp;H) ADC.</li>
+              <li><strong>Noise Frekuensi Tinggi &amp; Aliasing:</strong> Komponen frekuensi di atas setengah frekuensi sampling (f_s / 2) dapat menimbulkan <em>aliasing</em> (frekuensi palsu yang menyamar lebih rendah).</li>
+              <li><strong>Over-Voltage / Lonjakan Transien:</strong> Tegangan melampaui batas V_CC atau di bawah GND dapat merusak struktur silikon pin input.</li>
+              <li><strong>Tujuan Utama:</strong> Memetakan rentang sensor ke skala penuh ADC (<em>full-scale utilization</em>), menjaga integritas &amp; impedansi sinyal, serta melindungi pin ADC.</li>
+            </ul>
+          </div>
+
+          <div class="space-y-2.5 text-sm text-slate-300 pt-2 border-t border-lab-darkBorder/70">
+            <h3 class="font-bold text-white">Teknik Perancangan Rangkaian</h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Scaling:</strong> Menguatkan sinyal kecil dengan <em>Non-Inverting Amplifier</em> (tanpa balik fase) atau <em>Inverting Amplifier</em> (balik fase 180°), atau melemahkan sinyal tinggi dengan <em>Voltage Divider</em>.</li>
+              <li><strong>Level Shifting:</strong> Menggunakan persamaan linear Vout = m × Vin + Voffset untuk menggeser level DC sinyal bipolar ke rentang ADC unipolar, diimplementasikan lewat <em>Summing Amplifier</em> atau <em>Differential Amplifier</em>.</li>
+              <li><strong>Anti-Aliasing Filter:</strong> Menggunakan <em>RC Low-Pass Filter</em> sebelum ADC agar komponen di atas f_c teredam dan memenuhi kriteria Nyquist f_s &gt; 2 × f_max.</li>
+              <li><strong>Impedance Matching (Buffering):</strong> Memasang <em>Voltage Follower</em> (penguat penyangga ber-gain 1, Z_in sangat besar, Z_out sangat kecil) untuk mengisolasi sensor dan mempercepat pengisian kapasitor S&amp;H.</li>
+              <li><strong>Proteksi Input:</strong> Memasang resistor seri pembatas arus ditambah sepasang dioda Schottky <em>clamping</em> ke V_CC dan GND (batas aman sekitar GND - 0,3 V hingga V_CC + 0,3 V).</li>
+            </ul>
+          </div>
+        </article>
+
+        <aside class="print-clean lg:col-span-5 rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-3">
+          <h2 class="text-lg font-bold text-amber-300">Kumpulan Rumus &amp; Definisi Variabel</h2>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-cyan-500/30 space-y-1">
+            <p class="text-xs font-bold text-cyan-300">Level Shifting &amp; Transformasi Linear</p>
+            <p class="text-xs text-white">m = (Vout_max - Vout_min) ÷ (Vin_max - Vin_min)</p>
+            <p class="text-xs text-white">Voffset = Vout_min - (m × Vin_min)</p>
+            <p class="text-xs text-white">Vout = (m × Vin) + Voffset</p>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-cyan-500/30 space-y-1">
+            <p class="text-xs font-bold text-cyan-300">Scaling (Op-Amp &amp; Divider)</p>
+            <p class="text-xs text-white">Non-Inverting: Vout = Vin × (1 + Rf ÷ Rin)</p>
+            <p class="text-xs text-white">Inverting: Vout = -Vin × (Rf ÷ Rin)</p>
+            <p class="text-xs text-white">Voltage Divider: Vout = Vin × [R2 ÷ (R1 + R2)]</p>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-cyan-500/30 space-y-1">
+            <p class="text-xs font-bold text-cyan-300">Nyquist &amp; Filter RC Low-Pass</p>
+            <p class="text-xs text-white">fs &gt; 2 × fmax</p>
+            <p class="text-xs text-white">fc = 1 ÷ (2 × π × R × C)</p>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-cyan-500/30 space-y-1">
+            <p class="text-xs font-bold text-cyan-300">Konversi &amp; Kuantisasi ADC</p>
+            <p class="text-xs text-white">Q (1 LSB) = (Vref+ - Vref-) ÷ 2^N</p>
+            <p class="text-xs text-white">Dout = floor((Vin - Vref-) ÷ Q)</p>
+            <p class="text-xs text-white">Eq_max = ±0,5 LSB = ±(Q ÷ 2)</p>
+            <p class="text-xs text-white">V_terukur = Dout × Q</p>
+            <p class="text-xs text-white">SQNR_ideal (dB) = 6,02 × N + 1,76</p>
+          </div>
+
+          <div class="text-xs text-slate-300 space-y-1 pt-2 border-t border-lab-darkBorder">
+            <p class="font-bold text-white">Variabel &amp; Satuan:</p>
+            <p>• Vin, Vout, Voffset, Vref+, Vref-, V_terukur = tegangan (V)</p>
+            <p>• m = kemiringan / gain linear; Rf, Rin, R1, R2, R = resistansi (Ω); C = kapasitansi (F)</p>
+            <p>• fs, fmax, fc = frekuensi (Hz); π ≈ 3,14159</p>
+            <p>• N = bit resolusi ADC; Q = ukuran langkah 1 LSB (V); Dout = kode desimal; Eq_max = kesalahan kuantisasi maks (V)</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 3: SINYAL SOC (#/sinyal-soc)                                  -->
+    <!-- ===================================================================== -->
+    <section id="view-sinyal-soc" class="page-view hidden space-y-6">
+      <div class="print-clean rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-mono uppercase text-amber-400 font-bold">Halaman 3 / 6 • Topik 02</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">ADC: Sinyal SOC (Start of Conversion) &amp; Pewaktuan SAR</h1>
+          </div>
+          <label class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lab-darkCard border border-lab-darkBorder text-xs font-mono cursor-pointer hover:border-amber-400/50">
+            <input type="checkbox" data-complete-topic="soc" class="topic-complete-cb accent-amber-400" />
+            <span class="text-amber-200 font-semibold">Tandai Selesai</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Simulasi Logic Analyzer Multi-Channel -->
+      <div class="no-print rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-lab-darkBorder">
+          <div>
+            <h2 class="text-lg font-bold text-white">Simulasi Logic Analyzer Sinyal SOC, BUSY, EOC, RD/OE &amp; SAR MSB→LSB</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Jalankan siklus konversi, uji mode pemicuan &amp; pembacaan, atau coba picu SOC saat BUSY aktif untuk mengamati bahaya re-triggering prematur.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="socPicuBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-cyan-400 hover:from-amber-300 hover:to-cyan-300 text-slate-950 font-bold text-xs sm:text-sm transition">
+              ▶ Picu SOC Sekarang
+            </button>
+            <button id="socStepBtn" type="button" class="px-3 py-2 rounded-xl bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder text-xs font-mono text-cyan-300">
+              Step +15%
+            </button>
+            <button id="socPauseBtn" type="button" class="px-3 py-2 rounded-xl bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder text-xs font-mono text-slate-200">
+              Pause
+            </button>
+          </div>
+        </div>
+
+        <div id="socStatusBanner" class="mt-4 px-4 py-2.5 rounded-xl bg-lab-darkCard border border-cyan-500/30 text-xs font-mono text-cyan-200 flex flex-wrap items-center justify-between gap-2">
+          <span id="socBannerMsg">STATUS: IDLE — Menunggu pemicu SOC.</span>
+          <span id="socBannerPhase" class="px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30">FASE: IDLE</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4">
+          <div class="lg:col-span-4 space-y-3.5">
+            <div class="p-3.5 rounded-xl bg-lab-darkCard border border-lab-darkBorder space-y-3">
+              <h3 class="text-xs font-mono font-bold text-amber-300 uppercase">Clock &amp; Siklus SAR</h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">f_CPU (MHz)</label>
+                  <input id="socCpuMhz" type="number" min="1" max="200" step="1" value="16" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Prescaler</label>
+                  <select id="socPresc" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                    <option value="2">2</option>
+                    <option value="4">4</option>
+                    <option value="8">8</option>
+                    <option value="16">16</option>
+                    <option value="32" selected>32</option>
+                    <option value="64">64</option>
+                    <option value="128">128</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Resolusi N</label>
+                  <select id="socNbits" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                    <option value="8">8-bit</option>
+                    <option value="10" selected>10-bit</option>
+                    <option value="12">12-bit</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Siklus t_acq</label>
+                  <input id="socAcqCy" type="number" min="1" max="16" value="2" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Overhead</label>
+                  <input id="socOvhCy" type="number" min="0" max="8" value="1" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-lab-darkCard border border-lab-darkBorder space-y-3">
+              <h3 class="text-xs font-mono font-bold text-cyan-300 uppercase">Pemicuan &amp; Pembacaan</h3>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Mode Pemicuan SOC</label>
+                <select id="socTrigMode" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                  <option value="software" selected>Software Trigger (Manual)</option>
+                  <option value="timer">Hardware / Timer Trigger (Periodik)</option>
+                  <option value="freerun">Free-Running (Continuous)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Metode Baca Hasil</label>
+                <select id="socReadMethod" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                  <option value="interrupt" selected>Interrupt (ISR)</option>
+                  <option value="polling">Polling (Cek Status)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 space-y-4">
+            <div class="rounded-xl bg-lab-darkBg border border-lab-darkBorder p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-400 mb-2">
+                <span>Kanal: CLK • SOC • BUSY • EOC/DRDY • /RD(/OE) • SAR MSB→LSB</span>
+                <span id="socSarBitHint" class="text-cyan-300">SAR: Siap</span>
+              </div>
+              <canvas id="socAnalyzerCanvas" height="295"></canvas>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">f_CLK_ADC</span>
+                <p id="socCalcFclk" class="text-sm font-mono font-bold text-cyan-300 mt-0.5">500.0 kHz</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">T_conv (SAR)</span>
+                <p id="socCalcTconv" class="text-sm font-mono font-bold text-amber-300 mt-0.5">22.00 μs</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">T_total</span>
+                <p id="socCalcTtotal" class="text-sm font-mono font-bold text-emerald-300 mt-0.5">26.00 μs</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">fs_max</span>
+                <p id="socCalcFsmax" class="text-sm font-mono font-bold text-rose-300 mt-0.5">38.46 kSPS</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teori & Kumpulan Rumus Halaman 3 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <article class="print-clean lg:col-span-7 rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-4">
+          <h2 class="text-lg font-bold text-amber-300">Teori Lengkap: Sinyal SOC &amp; Pewaktuan SAR ADC</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Sinyal <strong>SOC (Start of Conversion)</strong> adalah sinyal pemicu untuk memulai pencuplikan dan konversi analog-ke-digital pada ADC. Pada ADC tipe <em>Successive Approximation Register</em> (SAR), proses konversi mencari nilai biner secara berurutan dari MSB hingga LSB.
+          </p>
+
+          <div class="space-y-2 text-sm text-slate-300">
+            <h3 class="font-bold text-white">Sinyal Handshaking &amp; Tahapan SAR ADC</h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>SOC:</strong> Memicu dimulainya siklus pencuplikan dan konversi ADC.</li>
+              <li><strong>EOC / DRDY / INTR:</strong> Menandakan konversi selesai dan data digital siap dibaca.</li>
+              <li><strong>BUSY:</strong> Menunjukkan ADC sedang mengonversi. Memicu SOC baru saat BUSY aktif menyebabkan <em>re-triggering prematur</em> sehingga konversi terganggu dan data rusak.</li>
+              <li><strong>/OE / /RD:</strong> Mengaktifkan <em>tri-state buffer</em> keluaran ADC untuk menyalurkan data ke <em>data bus</em>.</li>
+              <li><strong>CLK:</strong> Clock penggerak logika SAR dan pergeseran bit.</li>
+              <li><strong>Fase 1 — Acquisition (t_acq):</strong> Saklar S&amp;H menutup dan mengisi kapasitor sampel sesuai tegangan input.</li>
+              <li><strong>Fase 2 — Hold &amp; Conversion (T_conv):</strong> Saklar S&amp;H membuka (hold), BUSY aktif, dan SAR menentukan bit MSB → LSB.</li>
+              <li><strong>Fase 3 — Data Ready &amp; Readout:</strong> EOC aktif, lalu data dibaca melalui <em>Polling</em> atau <em>Interrupt</em> (ISR).</li>
+            </ul>
+          </div>
+
+          <div class="space-y-2 text-sm text-slate-300 pt-2 border-t border-lab-darkBorder/70">
+            <h3 class="font-bold text-white">Mekanisme Pemicuan SOC</h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Software Trigger:</strong> Dipicu oleh instruksi program pada register kontrol; praktis, tetapi interval waktunya bisa bergeser (<em>jitter</em>).</li>
+              <li><strong>Hardware / Timer Trigger:</strong> Dipicu secara periodik oleh <em>timer</em> atau event hardware sehingga interval pencuplikan konsisten.</li>
+              <li><strong>Free-Running / Continuous:</strong> Sinyal EOC memicu kembali SOC berikutnya secara otomatis untuk konversi berkelanjutan.</li>
+            </ul>
+          </div>
+
+          <div class="overflow-x-auto pt-2">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-lab-darkBorder text-amber-300 font-mono">
+                  <th class="py-2 pr-3">Kriteria</th>
+                  <th class="py-2 px-3">Polling</th>
+                  <th class="py-2 pl-3">Interrupt</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-lab-darkBorder/60 text-slate-300">
+                <tr>
+                  <td class="py-2 pr-3 font-semibold text-white">Mekanisme</td>
+                  <td class="py-2 px-3">CPU memeriksa bit EOC/BUSY secara berulang</td>
+                  <td class="py-2 pl-3">ADC membangkitkan ISR saat EOC aktif</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-3 font-semibold text-white">Beban CPU</td>
+                  <td class="py-2 px-3">Tinggi saat menunggu konversi</td>
+                  <td class="py-2 pl-3">Rendah; CPU bisa mengerjakan tugas lain</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-3 font-semibold text-white">Cocok Untuk</td>
+                  <td class="py-2 px-3">Aplikasi sederhana / pembacaan sesaat</td>
+                  <td class="py-2 pl-3">Sistem periodik / multitasking / real-time</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <aside class="print-clean lg:col-span-5 rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-3">
+          <h2 class="text-lg font-bold text-cyan-300">Kumpulan Rumus &amp; Definisi Variabel</h2>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-amber-500/30 space-y-1">
+            <p class="text-xs font-bold text-amber-300">Frekuensi &amp; Periode Clock ADC</p>
+            <p class="text-xs text-white">f_CLK_ADC = f_CPU ÷ Prescaler</p>
+            <p class="text-xs text-white">T_CLK_ADC = 1 ÷ f_CLK_ADC</p>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-amber-500/30 space-y-1">
+            <p class="text-xs font-bold text-amber-300">Waktu Konversi &amp; Laju Sampling Maksimum</p>
+            <p class="text-xs text-white">T_conv = (N + N_overhead) × T_CLK_ADC</p>
+            <p class="text-xs text-white">T_total = t_acq + T_conv</p>
+            <p class="text-xs text-white">fs_max = 1 ÷ T_total</p>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-amber-500/30 space-y-1">
+            <p class="text-xs font-bold text-amber-300">Konstanta Waktu &amp; Akuisisi S&amp;H</p>
+            <p class="text-xs text-white">τ = (R_source + R_switch) × C_sample</p>
+            <p class="text-xs text-white">t_acq_min ≈ ln(2^(N+1)) × τ</p>
+          </div>
+
+          <div class="text-xs text-slate-300 space-y-1 pt-2 border-t border-lab-darkBorder">
+            <p class="font-bold text-white">Variabel &amp; Satuan:</p>
+            <p>• f_CPU, f_CLK_ADC = frekuensi clock (Hz); Prescaler = faktor pembagi</p>
+            <p>• T_CLK_ADC, T_conv, T_total, t_acq, τ = waktu (s, ms, μs)</p>
+            <p>• N = resolusi bit ADC; N_overhead = jumlah siklus clock tambahan</p>
+            <p>• fs_max = laju sampling maksimum (SPS atau Hz)</p>
+            <p>• R_source, R_switch = resistansi (Ω); C_sample = kapasitansi (F)</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 4: PWM (#/pwm)                                                -->
+    <!-- ===================================================================== -->
+    <section id="view-pwm" class="page-view hidden space-y-6">
+      <div class="print-clean rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-mono uppercase text-emerald-400 font-bold">Halaman 4 / 6 • Topik 03</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">PWM (Pulse Width Modulation) &amp; Filter RC</h1>
+          </div>
+          <label class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lab-darkCard border border-lab-darkBorder text-xs font-mono cursor-pointer hover:border-emerald-400/50">
+            <input type="checkbox" data-complete-topic="pwm" class="topic-complete-cb accent-emerald-400" />
+            <span class="text-emerald-200 font-semibold">Tandai Selesai</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Simulasi Generator PWM & Filter Low-Pass RC -->
+      <div class="no-print rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-lab-darkBorder">
+          <div>
+            <h2 class="text-lg font-bold text-white">Simulasi Gelombang PWM, Nilai Register OCR &amp; Keluaran Filter RC</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Atur duty cycle atau target V_avg, pilih Fast PWM vs Phase-Correct PWM, dan amati garis V_avg serta gelombang terfilter (ripple).</p>
+          </div>
+          <button id="pwmResetBtn" type="button" class="px-3 py-1.5 rounded-xl bg-lab-darkCard hover:bg-slate-800 border border-emerald-500/35 text-xs font-mono text-emerald-300 self-start sm:self-auto">
+            Reset PWM
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5">
+          <div class="lg:col-span-4 space-y-3.5">
+            <div class="p-3.5 rounded-xl bg-lab-darkCard border border-lab-darkBorder space-y-3">
+              <h3 class="text-xs font-mono font-bold text-emerald-300 uppercase">Konfigurasi Timer PWM</h3>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Mode Timer</label>
+                <select id="pwmModeSel" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                  <option value="fast" selected>Fast PWM (Edge-Aligned)</option>
+                  <option value="phase">Phase-Correct PWM (Center-Aligned)</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">f_CLK (MHz)</label>
+                  <input id="pwmClkMhz" type="number" min="0.1" max="200" step="1" value="16" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Prescaler</label>
+                  <select id="pwmPresc" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                    <option value="1" selected>1</option>
+                    <option value="8">8</option>
+                    <option value="64">64</option>
+                    <option value="256">256</option>
+                    <option value="1024">1024</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Nilai TOP</label>
+                <input id="pwmTopVal" type="number" min="4" max="65535" value="799" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-lab-darkCard border border-lab-darkBorder space-y-3">
+              <h3 class="text-xs font-mono font-bold text-cyan-300 uppercase">Duty Cycle, V_high &amp; Filter RC</h3>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">Duty Cycle (D%)</span>
+                  <span id="pwmDutyPctLabel" class="font-mono text-emerald-300 font-semibold">37.5%</span>
+                </div>
+                <input id="pwmDutyRange" type="range" min="0" max="100" step="0.5" value="37.5" class="w-full" />
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">V_high (V)</label>
+                  <input id="pwmVhighIn" type="number" min="0.5" max="60" step="0.5" value="12" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Target V_avg (V)</label>
+                  <input id="pwmTargetVavg" type="number" min="0" max="60" step="0.1" value="4.5" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Beban R (Ω)</label>
+                  <input id="pwmLoadR" type="number" min="0.5" max="1000" step="1" value="10" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">R_flt (kΩ)</label>
+                  <input id="pwmFltR" type="number" min="0.1" max="1000" step="1" value="10" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">C_flt (μF)</label>
+                  <input id="pwmFltC" type="number" min="0.001" max="1000" step="0.1" value="1" class="w-full px-2 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 space-y-4">
+            <div class="rounded-xl bg-lab-darkBg border border-lab-darkBorder p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-400 mb-2">
+                <span>Hijau = Gelombang PWM • Amber = V_avg • Cyan = Keluaran Filter RC</span>
+                <span id="pwmFilterRatioBadge" class="text-cyan-300">f_c vs f_PWM</span>
+              </div>
+              <canvas id="pwmScopeCanvas" height="265"></canvas>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Frekuensi f_PWM</span>
+                <p id="pwmReadFreq" class="text-sm font-mono font-bold text-emerald-300 mt-0.5">20.00 kHz</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Periode T_PWM</span>
+                <p id="pwmReadPeriod" class="text-sm font-mono font-bold text-cyan-300 mt-0.5">50.00 μs</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Tegangan Rata-Rata</span>
+                <p id="pwmReadVavg" class="text-sm font-mono font-bold text-amber-300 mt-0.5">4.50 V</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Vrms &amp; Daya P_avg</span>
+                <p id="pwmReadPower" class="text-sm font-mono font-bold text-white mt-0.5">7.35V | 5.40 W</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Nilai Register OCR</span>
+                <p id="pwmReadOCR" class="text-sm font-mono font-bold text-cyan-200 mt-0.5">299</p>
+              </div>
+              <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <span class="text-[11px] font-mono text-slate-400">Resolusi Bit</span>
+                <p id="pwmReadRes" class="text-sm font-mono font-bold text-rose-300 mt-0.5">9.64 bit</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teori & Kumpulan Rumus Halaman 4 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <article class="print-clean lg:col-span-7 rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-4">
+          <h2 class="text-lg font-bold text-emerald-300">Teori Lengkap: Pulse Width Modulation (PWM)</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            <strong>PWM</strong> menghasilkan sinyal gelombang kotak dengan frekuensi tetap dan lebar pulsa HIGH (t_ON) yang diatur untuk mengontrol tegangan/daya rata-rata atau membentuk sinyal analog melalui penyaringan.
+          </p>
+
+          <div class="space-y-2 text-sm text-slate-300">
+            <h3 class="font-bold text-white">Komponen Hardware Timer &amp; Mode Operasi</h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Clock Source &amp; Prescaler:</strong> Membagi clock utama menjadi clock pencacah timer.</li>
+              <li><strong>Counter Register (TCNT/CNT):</strong> Register pencacah yang menghitung naik atau naik-turun secara periodik.</li>
+              <li><strong>Period Register (TOP/ICR/ARR):</strong> Menentukan nilai puncak pencacahan yang mengatur periode dan frekuensi PWM.</li>
+              <li><strong>Compare Register (OCR/CCR):</strong> Nilai pembanding yang mengatur titik perubahan logika keluaran sehingga menentukan <em>duty cycle</em>.</li>
+              <li><strong>Output Compare Pin:</strong> Pin fisik tempat keluaran PWM muncul.</li>
+              <li><strong>Fast PWM (Edge-Aligned):</strong> Pencacah naik 0 → TOP lalu reset ke 0; frekuensi lebih tinggi untuk clock &amp; TOP yang sama.</li>
+              <li><strong>Phase-Correct PWM (Center-Aligned):</strong> Pencacah naik 0 → TOP lalu turun TOP → 0; pulsa simetris di tengah periode dengan frekuensi setengah Fast PWM.</li>
+            </ul>
+          </div>
+
+          <div class="space-y-2 text-sm text-slate-300 pt-2 border-t border-lab-darkBorder/70">
+            <h3 class="font-bold text-white">Pertimbangan Desain Aplikasi</h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Motor DC:</strong> Frekuensi lazim &gt; 20 kHz agar keluar dari batas pendengaran (menghindari dengung) dan meredam riak arus kumparan.</li>
+              <li><strong>LED Dimming:</strong> Frekuensi &gt; 100 Hz agar mata manusia tidak melihat kedipan (<em>flicker</em>).</li>
+              <li><strong>Filter RC DAC:</strong> Memilih frekuensi cut-off jauh di bawah frekuensi PWM (f_c &lt;&lt; f_PWM, misalnya f_c ≤ f_PWM ÷ 100) agar riak gelombang kotak teredam menjadi level DC yang halus.</li>
+            </ul>
+          </div>
+        </article>
+
+        <aside class="print-clean lg:col-span-5 rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-3">
+          <h2 class="text-lg font-bold text-amber-300">Kumpulan Rumus &amp; Definisi Variabel</h2>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-emerald-500/30 space-y-1">
+            <p class="text-xs font-bold text-emerald-300">Periode, Duty Cycle, Tegangan &amp; Daya Rata-Rata</p>
+            <p class="text-xs text-white">T_PWM = 1 ÷ f_PWM = t_ON + t_OFF</p>
+            <p class="text-xs text-white">D (%) = (t_ON ÷ T_PWM) × 100% | d = D ÷ 100%</p>
+            <p class="text-xs text-white">V_avg = d × V_high (jika V_low = 0 V)</p>
+            <p class="text-xs text-white">P_avg = (V_high^2 ÷ R) × d | Vrms = V_high × √d</p>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-emerald-500/30 space-y-1">
+            <p class="text-xs font-bold text-emerald-300">Frekuensi Timer, Register OCR &amp; Resolusi</p>
+            <p class="text-xs text-white">Fast PWM: f_PWM = f_CLK ÷ [Prescaler × (TOP + 1)]</p>
+            <p class="text-xs text-white">Phase-Correct: f_PWM = f_CLK ÷ [2 × Prescaler × TOP]</p>
+            <p class="text-xs text-white">OCR (Fast Non-Inv) = round[d × (TOP + 1)] - 1</p>
+            <p class="text-xs text-white">OCR (Phase-Correct Non-Inv) = round(d × TOP)</p>
+            <p class="text-xs text-white">Resolusi (bit) = log2(TOP + 1)</p>
+          </div>
+
+          <div class="text-xs text-slate-300 space-y-1 pt-2 border-t border-lab-darkBorder">
+            <p class="font-bold text-white">Variabel &amp; Satuan:</p>
+            <p>• T_PWM, t_ON, t_OFF = waktu (s, ms, μs); f_PWM, f_CLK = frekuensi (Hz)</p>
+            <p>• D = duty cycle (%); d = rasio duty cycle (0 s.d. 1)</p>
+            <p>• V_avg, V_high, V_low, Vrms = tegangan (V); P_avg = daya rata-rata (W); R = beban (Ω)</p>
+            <p>• TOP, OCR = nilai register pencacah &amp; pembanding (bilangan bulat)</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 5: MANAJEMEN ADDRESS BUS & DATA BUS (#/bus-manajemen)         -->
+    <!-- ===================================================================== -->
+    <section id="view-bus-manajemen" class="page-view hidden space-y-6">
+      <div class="print-clean rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-mono uppercase text-rose-400 font-bold">Halaman 5 / 6 • Topik 04</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Manajemen Address Bus &amp; Data Bus</h1>
+          </div>
+          <label class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lab-darkCard border border-lab-darkBorder text-xs font-mono cursor-pointer hover:border-rose-400/50">
+            <input type="checkbox" data-complete-topic="bus" class="topic-complete-cb accent-rose-400" />
+            <span class="text-rose-200 font-semibold">Tandai Selesai</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Simulasi Address Decoder, Memory Map & Data Bus -->
+      <div class="no-print rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-lab-darkBorder">
+          <div>
+            <h2 class="text-lg font-bold text-white">Simulasi Address Decoder, Memory Map 16-Bit &amp; Status Data Bus</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Uji alamat heksadesimal/biner, bandingkan Full vs Partial Decoding (mirroring), cek sinyal /CS aktif-rendah, /RD, /WR, ALE, dan tri-state Hi-Z.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-addr="0x1A00" type="button" class="bus-jump-btn px-2.5 py-1.5 rounded-lg bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder font-mono text-xs text-cyan-300">
+              EPROM (1A00H)
+            </button>
+            <button data-addr="0x8420" type="button" class="bus-jump-btn px-2.5 py-1.5 rounded-lg bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder font-mono text-xs text-emerald-300">
+              RAM 1 (8420H)
+            </button>
+            <button data-addr="0xA180" type="button" class="bus-jump-btn px-2.5 py-1.5 rounded-lg bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder font-mono text-xs text-amber-300">
+              RAM 2 (A180H)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5">
+          <div class="lg:col-span-5 space-y-3.5">
+            <div class="p-3.5 rounded-xl bg-lab-darkCard border border-lab-darkBorder space-y-3">
+              <h3 class="text-xs font-mono font-bold text-rose-300 uppercase">Alamat Uji &amp; Kontrol Bus</h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Alamat Hex (0000–FFFF)</label>
+                  <input id="busHexInput" type="text" maxlength="4" value="8420" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs uppercase text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Mode Decoding</label>
+                  <select id="busDecodeMode" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                    <option value="full" selected>Full Decoding</option>
+                    <option value="partial">Partial (A14 Don't Care)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">Geser Alamat 16-Bit</span>
+                  <span id="busAddrSummary" class="font-mono text-cyan-300">0x8420 (33824)</span>
+                </div>
+                <input id="busAddrRange" type="range" min="0" max="65535" step="1" value="33824" class="w-full" />
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Sinyal Kontrol</label>
+                  <select id="busCtrlSignal" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                    <option value="RD" selected>READ (/RD=0, /WR=1)</option>
+                    <option value="WR">WRITE (/WR=0, /RD=1)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Simulasi Bus Data</label>
+                  <select id="busDataState" class="w-full px-2.5 py-1.5 rounded-lg bg-lab-darkBg border border-lab-darkBorder font-mono text-xs text-white">
+                    <option value="ok" selected>Normal (Tri-State Hi-Z)</option>
+                    <option value="conflict">Bus Contention (1 vs 0)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-lab-darkCard border border-lab-darkBorder space-y-2 text-xs font-mono">
+              <p class="font-bold text-cyan-300 uppercase">Peta Memori (16-Bit Address Bus)</p>
+              <div class="flex justify-between text-slate-200">
+                <span>EPROM (16 KB, A0..A13)</span>
+                <span class="text-cyan-300">0000H – 3FFFH</span>
+              </div>
+              <div class="flex justify-between text-slate-200">
+                <span>RAM 1 (8 KB, A0..A12)</span>
+                <span class="text-emerald-300">8000H – 9FFFH</span>
+              </div>
+              <div class="flex justify-between text-slate-200">
+                <span>RAM 2 (8 KB, A0..A12)</span>
+                <span class="text-amber-300">A000H – BFFFH</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div class="rounded-xl bg-lab-darkBg border border-lab-darkBorder p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono mb-2">
+                <span class="text-slate-400">Visualisasi Memory Map 64 KB &amp; Status /CS</span>
+                <span id="busStatusBadge" class="px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  RAM 1 TERPILIH
+                </span>
+              </div>
+              <canvas id="busMapCanvas" height="235"></canvas>
+            </div>
+
+            <div class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+              <p class="text-[11px] font-mono text-slate-400 mb-2">Bit A15 → A0 (Biru = Bit Dekoding Atas)</p>
+              <div id="busBitCells" class="grid grid-cols-8 sm:grid-cols-16 gap-1.5 text-center font-mono text-xs"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
+              <div id="boxCsEprom" class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <p class="text-slate-400">EPROM (0000H–3FFFH)</p>
+                <p id="textCsEprom" class="text-sm font-bold mt-1 text-slate-300">/CS_EPROM = 1 (Hi-Z)</p>
+              </div>
+              <div id="boxCsRam1" class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <p class="text-slate-400">RAM 1 (8000H–9FFFH)</p>
+                <p id="textCsRam1" class="text-sm font-bold mt-1 text-emerald-300">/CS_RAM1 = 0 (AKTIF)</p>
+              </div>
+              <div id="boxCsRam2" class="p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder">
+                <p class="text-slate-400">RAM 2 (A000H–BFFFH)</p>
+                <p id="textCsRam2" class="text-sm font-bold mt-1 text-slate-300">/CS_RAM2 = 1 (Hi-Z)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teori & Kumpulan Rumus Halaman 5 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <article class="print-clean lg:col-span-7 rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-4">
+          <h2 class="text-lg font-bold text-rose-400">Teori Lengkap: Manajemen Address Bus &amp; Data Bus</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Pada sistem mikroprosesor/mikrokontroler dengan memori atau periferal paralel, pertukaran informasi terbagi menjadi <strong>Address Bus</strong>, <strong>Data Bus</strong>, dan <strong>Control Bus</strong> agar alamat target tepat sasaran dan aliran data bebas konflik.
+          </p>
+
+          <div class="space-y-2 text-sm text-slate-300">
+            <h3 class="font-bold text-white">Arsitektur Bus, Konflik, Multiplexing &amp; Decoding</h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Address Bus:</strong> Searah dari CPU ke memori/periferal untuk memilih lokasi alamat; lebar n bit menentukan ruang alamat maksimum 2^n.</li>
+              <li><strong>Data Bus:</strong> Dua arah untuk membawa data saat operasi baca (memori/periferal → CPU) maupun tulis (CPU → memori/periferal).</li>
+              <li><strong>Control Bus:</strong> Membawa sinyal sinkronisasi seperti /RD, /WR, /OE, /CS, ALE, dan M//IO.</li>
+              <li><strong>Bus Contention &amp; Tri-State Buffer:</strong> Benturan terjadi jika dua perangkat aktif mendorong logika berlawanan (1 dan 0) ke <em>data bus</em> yang sama. <em>Tri-state buffer</em> menyediakan kondisi <em>High-Impedance</em> (Hi-Z) sehingga perangkat yang tidak dipilih (/CS tidak aktif) terisolasi secara elektris.</li>
+              <li><strong>Multiplexed Bus &amp; ALE:</strong> Jalur bawah (misal AD0–AD7) dipakai bergantian untuk alamat rendah dan data. Sinyal <strong>ALE</strong> (*Address Latch Enable*) mengunci alamat ke IC <em>latch</em> (seperti 74LS373) sebelum jalur dipakai sebagai <em>data bus</em>.</li>
+              <li><strong>Full vs Partial Address Decoding:</strong> <em>Full decoding</em> memakai seluruh bit alamat atas untuk sinyal /CS sehingga tiap alamat unik tanpa <em>memory mirroring/foldback</em>. <em>Partial decoding</em> mengabaikan sebagian bit atas (<em>Don't Care</em>) sehingga gerbang lebih sederhana tetapi memunculkan alamat bayangan (<em>mirroring</em>).</li>
+              <li><strong>Logika /CS Aktif-Rendah:</strong> Aktif saat bernilai 0; pola bit '0' ditulis langsung (A) dan pola '1' di-NOT-kan (A'), lalu digabung dengan gerbang OR.</li>
+            </ul>
+          </div>
+        </article>
+
+        <aside class="print-clean lg:col-span-5 rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-3">
+          <h2 class="text-lg font-bold text-amber-300">Kumpulan Rumus &amp; Definisi Variabel</h2>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-rose-500/30 space-y-1">
+            <p class="text-xs font-bold text-rose-300">Kapasitas Alamat &amp; Kapasitas Memori</p>
+            <p class="text-xs text-white">Jumlah Lokasi Alamat = 2^n</p>
+            <p class="text-xs text-white">Kapasitas (Byte) = 2^n × (m ÷ 8)</p>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-rose-500/30 space-y-1">
+            <p class="text-xs font-bold text-rose-300">Rentang Alamat Heksadesimal</p>
+            <p class="text-xs text-white">Alamat Awal = Base Address (hex)</p>
+            <p class="text-xs text-white">Alamat Akhir = Base Address + (Kapasitas - 1)_hex</p>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl bg-lab-darkCard border border-rose-500/30 space-y-1">
+            <p class="text-xs font-bold text-rose-300">Ekspansi Memori Seri &amp; Paralel</p>
+            <p class="text-xs text-white">IC Seri (Word Depth) = Kapasitas Target ÷ Kapasitas IC</p>
+            <p class="text-xs text-white">IC Paralel (Word Width) = Lebar Bus Sistem ÷ Lebar IC</p>
+          </div>
+
+          <div class="text-xs text-slate-300 space-y-1 pt-2 border-t border-lab-darkBorder">
+            <p class="font-bold text-white">Variabel, Satuan &amp; Konversi:</p>
+            <p>• n = jumlah jalur address bus; m = lebar data bus (bit)</p>
+            <p>• 1 KB = 2^10 = 1.024 Byte; 1 MB = 2^20 Byte; 1 GB = 2^30 Byte</p>
+            <p>• /CS = Chip Select aktif-rendah; /RD, /WR, /OE = sinyal kontrol</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 6: CHEAT SHEET & RUMUS OPEN BOOK (#/rumus-openbook)           -->
+    <!-- ===================================================================== -->
+    <section id="view-rumus-openbook" class="page-view hidden space-y-6">
+      <div class="print-clean rounded-2xl bg-gradient-to-br from-amber-950/35 via-lab-darkPanel to-lab-darkCard border border-amber-400/40 p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase text-amber-300 font-bold">Halaman 6 / 6 • Referensi UAS (2AEA1)</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Cheat Sheet &amp; Kumpulan Rumus Open Book</h1>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              Cari rumus atau topik secara instan, periksa jebakan soal UAS, salin rumus, atau cetak halaman menjadi PDF.
+            </p>
+          </div>
+
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button id="cheatCopyAllBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-mono font-semibold text-cyan-200 transition">
+              📋 Salin Semua Rumus
+            </button>
+            <button id="cheatPrintBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-mono font-bold transition">
+              🖨️ Cetak / Simpan PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Topik & Pencarian Instan -->
+        <div class="no-print mt-4 pt-4 border-t border-amber-400/20 flex flex-col sm:flex-row gap-3">
+          <input id="cheatSearchInput" type="search" placeholder="Cari rumus, variabel, atau kata kunci (misal: TOP, Nyquist, Hi-Z, SOC, 2^n)..." class="flex-1 px-3.5 py-2 rounded-xl bg-lab-darkBg border border-lab-darkBorder text-xs sm:text-sm text-white placeholder-slate-400" />
+          <div id="cheatFilterTabs" class="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+            <button data-filter="all" type="button" class="cheat-filter-btn px-3 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold">Semua</button>
+            <button data-filter="sc" type="button" class="cheat-filter-btn px-3 py-2 rounded-xl bg-lab-darkCard text-cyan-300 border border-lab-darkBorder">Signal Cond</button>
+            <button data-filter="soc" type="button" class="cheat-filter-btn px-3 py-2 rounded-xl bg-lab-darkCard text-amber-300 border border-lab-darkBorder">SOC</button>
+            <button data-filter="pwm" type="button" class="cheat-filter-btn px-3 py-2 rounded-xl bg-lab-darkCard text-emerald-300 border border-lab-darkBorder">PWM</button>
+            <button data-filter="bus" type="button" class="cheat-filter-btn px-3 py-2 rounded-xl bg-lab-darkCard text-rose-300 border border-lab-darkBorder">Bus</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daftar Kartu Rumus Terfilter -->
+      <div id="cheatFormulaGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div data-topic="sc" class="cheat-card print-clean rounded-2xl bg-lab-darkPanel border border-cyan-500/35 p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-cyan-300">1. ADC SIGNAL CONDITIONING</span>
+            <button type="button" class="copy-single-btn no-print px-2.5 py-1 rounded-lg bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder text-[11px] font-mono text-cyan-200">
+              Salin
+            </button>
+          </div>
+          <div class="formula-box text-xs text-white space-y-1">
+            <p>m = (Vout_max - Vout_min) ÷ (Vin_max - Vin_min)</p>
+            <p>Voffset = Vout_min - (m × Vin_min)</p>
+            <p>Vout = (m × Vin) + Voffset</p>
+            <p>Non-Inv: Vout = Vin × (1 + Rf ÷ Rin) | Inv: Vout = -Vin × (Rf ÷ Rin)</p>
+            <p>Divider: Vout = Vin × [R2 ÷ (R1 + R2)]</p>
+            <p>fs &gt; 2 × fmax | fc = 1 ÷ (2 × π × R × C)</p>
+            <p>Q = (Vref+ - Vref-) ÷ 2^N | Dout = floor((Vin - Vref-) ÷ Q)</p>
+            <p>Eq_max = ±(Q ÷ 2) | V_terukur = Dout × Q | SQNR = 6,02N + 1,76 dB</p>
+          </div>
+          <p class="text-xs text-slate-300">
+            <strong>Jebakan UAS:</strong> Perhatikan tanda minus pada level shifting/inverting, satuan Ω, F, dan Hz, serta gunakan 2^N (bukan N) saat menghitung 1 LSB.
+          </p>
+        </div>
+
+        <div data-topic="soc" class="cheat-card print-clean rounded-2xl bg-lab-darkPanel border border-amber-500/35 p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-amber-300">2. ADC SINYAL SOC &amp; PEWAKTUAN</span>
+            <button type="button" class="copy-single-btn no-print px-2.5 py-1 rounded-lg bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder text-[11px] font-mono text-amber-200">
+              Salin
+            </button>
+          </div>
+          <div class="formula-box text-xs text-white space-y-1">
+            <p>f_CLK_ADC = f_CPU ÷ Prescaler</p>
+            <p>T_CLK_ADC = 1 ÷ f_CLK_ADC</p>
+            <p>T_conv = (N + N_overhead) × T_CLK_ADC</p>
+            <p>T_total = t_acq + T_conv</p>
+            <p>fs_max = 1 ÷ T_total</p>
+            <p>τ = (R_source + R_switch) × C_sample | t_acq_min ≈ ln(2^(N+1)) × τ</p>
+          </div>
+          <p class="text-xs text-slate-300">
+            <strong>Jebakan UAS:</strong> Jangan memicu SOC baru saat BUSY masih aktif (<em>re-triggering prematur</em>), dan cek apakah t_acq dihitung terpisah atau sudah masuk dalam siklus konversi.
+          </p>
+        </div>
+
+        <div data-topic="pwm" class="cheat-card print-clean rounded-2xl bg-lab-darkPanel border border-emerald-500/35 p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-emerald-300">3. PWM (PULSE WIDTH MODULATION)</span>
+            <button type="button" class="copy-single-btn no-print px-2.5 py-1 rounded-lg bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder text-[11px] font-mono text-emerald-200">
+              Salin
+            </button>
+          </div>
+          <div class="formula-box text-xs text-white space-y-1">
+            <p>T_PWM = 1 ÷ f_PWM = t_ON + t_OFF</p>
+            <p>D (%) = (t_ON ÷ T_PWM) × 100% | d = D ÷ 100%</p>
+            <p>V_avg = d × V_high (untuk V_low = 0 V)</p>
+            <p>P_avg = (V_high^2 ÷ R) × d | Vrms = V_high × √d</p>
+            <p>Fast PWM: f_PWM = f_CLK ÷ [Prescaler × (TOP + 1)]</p>
+            <p>Phase-Correct: f_PWM = f_CLK ÷ [2 × Prescaler × TOP]</p>
+            <p>OCR (Fast Non-Inv) = round[d × (TOP + 1)] - 1</p>
+            <p>Resolusi (bit) = log2(TOP + 1) | Filter DAC: fc &lt;&lt; f_PWM</p>
+          </div>
+          <p class="text-xs text-slate-300">
+            <strong>Jebakan UAS:</strong> Bedakan faktor (TOP + 1) pada Fast PWM vs (2 × TOP) pada Phase-Correct PWM, serta ubah persen duty cycle menjadi rasio desimal (0..1) sebelum dikalikan V_high.
+          </p>
+        </div>
+
+        <div data-topic="bus" class="cheat-card print-clean rounded-2xl bg-lab-darkPanel border border-rose-500/35 p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-rose-300">4. MANAJEMEN ADDRESS BUS &amp; DATA BUS</span>
+            <button type="button" class="copy-single-btn no-print px-2.5 py-1 rounded-lg bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder text-[11px] font-mono text-rose-200">
+              Salin
+            </button>
+          </div>
+          <div class="formula-box text-xs text-white space-y-1">
+            <p>Jumlah Lokasi Alamat = 2^n</p>
+            <p>Kapasitas (Byte) = 2^n × (m ÷ 8)</p>
+            <p>Alamat Akhir = Base Address + (Kapasitas - 1)_hex</p>
+            <p>IC Seri = Kapasitas Target ÷ Kapasitas IC</p>
+            <p>IC Paralel = Lebar Bus Sistem ÷ Lebar IC</p>
+            <p>Konversi: 1 KB = 2^10 B (10 bit), 1 MB = 2^20 B (20 bit), 1 GB = 2^30 B (30 bit)</p>
+            <p>/CS aktif-rendah (0): bit '0' → A, bit '1' → A' (OR)</p>
+          </div>
+          <p class="text-xs text-slate-300">
+            <strong>Jebakan UAS:</strong> Alamat akhir memakai (Ukuran Blok - 1) dalam heksadesimal, dan perangkat non-aktif harus Hi-Z agar tidak terjadi <em>bus contention</em>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Tabel Referensi Satuan & Jebakan Soal -->
+      <div class="print-clean rounded-2xl bg-lab-darkPanel border border-lab-darkBorder p-5 sm:p-6 space-y-3">
+        <h2 class="text-base font-bold text-white">Referensi Cepat Konversi Satuan Memori &amp; Bit Alamat</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs font-mono">
+            <thead>
+              <tr class="border-b border-lab-darkBorder text-cyan-300">
+                <th class="py-2 pr-3">Kapasitas</th>
+                <th class="py-2 px-3">Biner</th>
+                <th class="py-2 px-3">Byte</th>
+                <th class="py-2 px-3">Jalur Alamat</th>
+                <th class="py-2 pl-3">Offset Hex (Ukuran - 1)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-lab-darkBorder/60 text-slate-200">
+              <tr>
+                <td class="py-2 pr-3">1 KB</td>
+                <td class="py-2 px-3">2^10</td>
+                <td class="py-2 px-3">1.024</td>
+                <td class="py-2 px-3">A0..A9 (10 bit)</td>
+                <td class="py-2 pl-3">03FFH</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3">8 KB</td>
+                <td class="py-2 px-3">2^13</td>
+                <td class="py-2 px-3">8.192</td>
+                <td class="py-2 px-3">A0..A12 (13 bit)</td>
+                <td class="py-2 pl-3">1FFFH</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3">16 KB</td>
+                <td class="py-2 px-3">2^14</td>
+                <td class="py-2 px-3">16.384</td>
+                <td class="py-2 px-3">A0..A13 (14 bit)</td>
+                <td class="py-2 pl-3">3FFFH</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3">32 KB</td>
+                <td class="py-2 px-3">2^15</td>
+                <td class="py-2 px-3">32.768</td>
+                <td class="py-2 px-3">A0..A14 (15 bit)</td>
+                <td class="py-2 pl-3">7FFFH</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3">64 KB</td>
+                <td class="py-2 px-3">2^16</td>
+                <td class="py-2 px-3">65.536</td>
+                <td class="py-2 px-3">A0..A15 (16 bit)</td>
+                <td class="py-2 pl-3">FFFFH</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bar Navigasi Bawah: Halaman Sebelumnya / Berikutnya -->
+    <div class="no-print flex items-center justify-between gap-4 pt-3 pb-5 border-t border-lab-darkBorder">
+      <button id="prevRouteBtn" type="button" class="px-4 py-2.5 rounded-xl bg-lab-darkCard hover:bg-slate-800 border border-lab-darkBorder text-xs sm:text-sm font-semibold text-slate-200 transition disabled:opacity-40 disabled:pointer-events-none">
+        ← Halaman Sebelumnya
+      </button>
+      <span class="hidden sm:inline text-xs font-mono text-slate-400">Navigasi: ← / → atau Alt + 1..6</span>
+      <button id="nextRouteBtn" type="button" class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs sm:text-sm font-bold text-cyan-200 transition disabled:opacity-40 disabled:pointer-events-none">
+        Halaman Berikutnya →
+      </button>
+    </div>
+  </main>
+
+  <footer class="no-print border-t border-lab-darkBorder bg-lab-darkPanel/90 py-4 px-4 text-center text-xs font-mono text-slate-400">
+    Portal Engineering Lab UAS Mikrokontroler &amp; Antarmuka • Kelas 2AEA1 • 4 Soal • Open Book
+  </footer>
+
+  <script>
+    // =========================================================================
+    // UTILITAS TOAST, TEMA GELAP/TERANG & PROGRES BELAJAR (localStorage)
+    // =========================================================================
+    function notifyUser(message) {
+      const box = document.getElementById('toastNotice');
+      const txt = document.getElementById('toastText');
+      if (!box || !txt) return;
+      txt.textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimeout);
+      window.__toastTimeout = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2400);
+    }
+
+    function copyPlainText(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'absolute';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        notifyUser(successMsg || 'Teks berhasil disalin.');
+      } catch (e) {
+        notifyUser('Penyalinan otomatis gagal; salin teks secara manual.');
+      }
+    }
+
+    (function initThemeAndProgress() {
+      const htmlEl = document.documentElement;
+      const btnTheme = document.getElementById('btnThemeToggle');
+      const themeLabel = document.getElementById('themeIconLabel');
+
+      function applyTheme(isDark) {
+        htmlEl.classList.toggle('dark', isDark);
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        themeLabel.textContent = isDark ? '☀ Terang' : '🌙 Gelap';
+        try {
+          localStorage.setItem('uas_2aea1_theme', isDark ? 'dark' : 'light');
+        } catch (_) {}
+      }
+
+      let savedTheme = 'dark';
+      try {
+        savedTheme = localStorage.getItem('uas_2aea1_theme') || 'dark';
+      } catch (_) {}
+      applyTheme(savedTheme === 'dark');
+
+      btnTheme.addEventListener('click', () => {
+        applyTheme(!htmlEl.classList.contains('dark'));
+      });
+
+      // Progres 4 Topik di localStorage
+      const topicKeys = ['sc', 'soc', 'pwm', 'bus'];
+      const cbs = document.querySelectorAll('.topic-complete-cb');
+      const summaryEl = document.getElementById('progressSummaryText');
+      const barEl = document.getElementById('progressBarFill');
+      const badgeMap = {
+        sc: document.getElementById('cardBadgeSC'),
+        soc: document.getElementById('cardBadgeSOC'),
+        pwm: document.getElementById('cardBadgePWM'),
+        bus: document.getElementById('cardBadgeBus'),
+      };
+
+      function loadProgress() {
+        let state = {};
+        try {
+          state = JSON.parse(localStorage.getItem('uas_2aea1_progress') || '{}');
+        } catch (_) {}
+        return state;
+      }
+
+      function saveProgress(state) {
+        try {
+          localStorage.setItem('uas_2aea1_progress', JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function syncProgressUI() {
+        const state = loadProgress();
+        let doneCount = 0;
+        topicKeys.forEach((k) => {
+          const isDone = Boolean(state[k]);
+          if (isDone) doneCount++;
+          if (badgeMap[k]) {
+            badgeMap[k].textContent = isDone ? 'Status: ✓ Selesai dipelajari' : 'Status: Belum ditandai selesai';
+            badgeMap[k].className = isDone ? 'text-emerald-300 font-semibold' : 'text-slate-400';
+          }
+        });
+        cbs.forEach((cb) => {
+          const key = cb.getAttribute('data-complete-topic');
+          cb.checked = Boolean(state[key]);
+        });
+        summaryEl.textContent = `${doneCount} / 4 Topik Selesai`;
+        barEl.style.width = `${(doneCount / 4) * 100}%`;
+      }
+
+      cbs.forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const key = cb.getAttribute('data-complete-topic');
+          const state = loadProgress();
+          state[key] = cb.checked;
+          saveProgress(state);
+          syncProgressUI();
+          notifyUser(cb.checked ? 'Topik ditandai selesai.' : 'Status selesai dihapus.');
+        });
+      });
+
+      syncProgressUI();
+    })();
+
+    // =========================================================================
+    // HASH ROUTING MULTIPAGE, DRAWER MOBILE & SHORTCUT KEYBOARD
+    // =========================================================================
+    const ROUTES_2AEA1 = [
+      { hash: '#/beranda', viewId: 'view-beranda', title: 'Beranda', sub: 'Overview' },
+      { hash: '#/signal-conditioning', viewId: 'view-signal-conditioning', title: '1. Signal Conditioning', sub: 'ADC Conditioning' },
+      { hash: '#/sinyal-soc', viewId: 'view-sinyal-soc', title: '2. Sinyal SOC', sub: 'ADC SOC & SAR' },
+      { hash: '#/pwm', viewId: 'view-pwm', title: '3. PWM', sub: 'Pulse Width Modulation' },
+      { hash: '#/bus-manajemen', viewId: 'view-bus-manajemen', title: '4. Address & Data Bus', sub: 'Manajemen Bus' },
+      { hash: '#/rumus-openbook', viewId: 'view-rumus-openbook', title: 'Cheat Sheet Open Book', sub: 'Rumus & Referensi' },
+    ];
+
+    (function initMultipageRouter() {
+      const views = document.querySelectorAll('.page-view');
+      const desktopLinks = document.querySelectorAll('.route-link');
+      const mobileNavList = document.getElementById('mobileNavList');
+      const drawer = document.getElementById('mobileDrawer');
+      const backdrop = document.getElementById('mobileDrawerBackdrop');
+      const btnOpenDrawer = document.getElementById('btnOpenDrawer');
+      const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+      const breadcrumbBar = document.getElementById('breadcrumbBar');
+      const activeHashPill = document.getElementById('activeHashPill');
+      const pageNumInd = document.getElementById('pageNumberIndicator');
+      const prevBtn = document.getElementById('prevRouteBtn');
+      const nextBtn = document.getElementById('nextRouteBtn');
+
+      // Bangun tautan navigasi mobile
+      mobileNavList.innerHTML = '';
+      ROUTES_2AEA1.forEach((r, idx) => {
+        const a = document.createElement('a');
+        a.href = r.hash;
+        a.setAttribute('data-route', r.hash);
+        a.className = 'mobile-route-link px-3.5 py-2.5 rounded-xl border border-lab-darkBorder bg-lab-darkCard/70 text-xs font-semibold text-slate-200 flex items-center justify-between';
+        a.innerHTML = `<span>${r.title}</span><span class="font-mono text-[10px] text-slate-400">Alt+${idx + 1}</span>`;
+        a.addEventListener('click', () => closeDrawer());
+        mobileNavList.appendChild(a);
+      });
+
+      function openDrawer() {
+        drawer.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      }
+
+      function closeDrawer() {
+        drawer.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+
+      btnOpenDrawer.addEventListener('click', openDrawer);
+      btnCloseDrawer.addEventListener('click', closeDrawer);
+      backdrop.addEventListener('click', closeDrawer);
+
+      function activeIndex() {
+        const h = window.location.hash || '#/beranda';
+        const i = ROUTES_2AEA1.findIndex((item) => item.hash === h);
+        return i >= 0 ? i : 0;
+      }
+
+      function updateView() {
+        if (!window.location.hash) {
+          window.location.hash = '#/beranda';
+          return;
+        }
+        const idx = activeIndex();
+        const current = ROUTES_2AEA1[idx];
+
+        views.forEach((sec) => {
+          sec.classList.toggle('hidden', sec.id !== current.viewId);
+        });
+
+        document.querySelectorAll('.route-link, .mobile-route-link').forEach((link) => {
+          link.classList.toggle('nav-item-active', link.getAttribute('data-route') === current.hash);
+        });
+
+        activeHashPill.textContent = current.hash;
+        pageNumInd.textContent = `Halaman ${idx + 1} / ${ROUTES_2AEA1.length}`;
+
+        if (idx === 0) {
+          breadcrumbBar.innerHTML = `<span class="text-cyan-400 font-bold">Beranda</span><span>/</span><span>${current.sub}</span>`;
+        } else {
+          breadcrumbBar.innerHTML = `<a href="#/beranda" class="text-cyan-400 hover:underline">Beranda</a><span>/</span><span class="text-white font-semibold">${current.title}</span>`;
+        }
+
+        prevBtn.disabled = idx === 0;
+        nextBtn.disabled = idx === ROUTES_2AEA1.length - 1;
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.dispatchEvent(new Event('resize'));
+      }
+
+      prevBtn.addEventListener('click', () => {
+        const idx = activeIndex();
+        if (idx > 0) window.location.hash = ROUTES_2AEA1[idx - 1].hash;
+      });
+
+      nextBtn.addEventListener('click', () => {
+        const idx = activeIndex();
+        if (idx < ROUTES_2AEA1.length - 1) window.location.hash = ROUTES_2AEA1[idx + 1].hash;
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const isTyping = ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag);
+        if (e.altKey && e.key >= '1' && e.key <= '6') {
+          const targetIdx = parseInt(e.key, 10) - 1;
+          if (ROUTES_2AEA1[targetIdx]) {
+            e.preventDefault();
+            window.location.hash = ROUTES_2AEA1[targetIdx].hash;
+          }
+          return;
+        }
+        if (!isTyping && e.key === 'ArrowLeft') {
+          const idx = activeIndex();
+          if (idx > 0) window.location.hash = ROUTES_2AEA1[idx - 1].hash;
+        } else if (!isTyping && e.key === 'ArrowRight') {
+          const idx = activeIndex();
+          if (idx < ROUTES_2AEA1.length - 1) window.location.hash = ROUTES_2AEA1[idx + 1].hash;
+        }
+      });
+
+      window.addEventListener('hashchange', updateView);
+      updateView();
+    })();
+
+    // =========================================================================
+    // HALAMAN 2: SIMULASI OSILOSKOP SIGNAL CONDITIONING & KUANTISASI ADC
+    // =========================================================================
+    (function initSignalConditioningLab() {
+      const canvas = document.getElementById('scScopeCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const inMinEl = document.getElementById('scInMin');
+      const inMaxEl = document.getElementById('scInMax');
+      const ampSlider = document.getElementById('scAmpSlider');
+      const ampLabel = document.getElementById('scAmpLabel');
+      const freqSlider = document.getElementById('scFreqSlider');
+      const freqLabel = document.getElementById('scFreqLabel');
+      const fsSlider = document.getElementById('scFsSlider');
+      const fsLabel = document.getElementById('scFsLabel');
+
+      const outMinEl = document.getElementById('scOutMin');
+      const outMaxEl = document.getElementById('scOutMax');
+      const vrefEl = document.getElementById('scVref');
+      const bitsEl = document.getElementById('scResBits');
+      const rEl = document.getElementById('scFilterR');
+      const cEl = document.getElementById('scFilterC');
+      const useFilterEl = document.getElementById('scUseFilter');
+      const useClampEl = document.getElementById('scUseClamp');
+      const resetBtn = document.getElementById('scResetBtn');
+
+      const nyquistBadge = document.getElementById('scNyquistBadge');
+      const clipBadge = document.getElementById('scClipBadge');
+      const readSlope = document.getElementById('scReadSlope');
+      const readVout = document.getElementById('scReadVout');
+      const readLSB = document.getElementById('scReadLSB');
+      const readDec = document.getElementById('scReadDec');
+      const readHexBin = document.getElementById('scReadHexBin');
+      const readFcSqnr = document.getElementById('scReadFcSqnr');
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(280, rect.width * dpr);
+        canvas.height = 270 * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function draw() {
+        try {
+          const vinMin = parseFloat(inMinEl.value);
+          const vinMax = parseFloat(inMaxEl.value);
+          const vpk = parseFloat(ampSlider.value) || 0;
+          const fSig = parseFloat(freqSlider.value) || 100;
+          const fs = parseFloat(fsSlider.value) || 1000;
+
+          const voutMin = parseFloat(outMinEl.value);
+          const voutMax = parseFloat(outMaxEl.value);
+          const vref = Math.max(0.2, parseFloat(vrefEl.value) || 5);
+          const bits = parseInt(bitsEl.value, 10) || 10;
+          const rOhm = Math.max(1, (parseFloat(rEl.value) || 10) * 1000);
+          const cFarad = Math.max(1e-12, (parseFloat(cEl.value) || 100) * 1e-9);
+          const useFilter = useFilterEl.checked;
+          const useClamp = useClampEl.checked;
+
+          ampLabel.textContent = `${vpk.toFixed(2)} V`;
+          freqLabel.textContent = `${fSig.toFixed(0)} Hz`;
+          fsLabel.textContent = `${fs.toFixed(0)} Hz`;
+
+          const spanIn = vinMax - vinMin;
+          const m = Math.abs(spanIn) > 1e-9 ? (voutMax - voutMin) / spanIn : 1;
+          const vOff = voutMin - m * vinMin;
+
+          const fc = 1 / (2 * Math.PI * rOhm * cFarad);
+          const sqnr = 6.02 * bits + 1.76;
+          const levels = Math.pow(2, bits);
+          const qStep = vref / levels;
+
+          // Redaman frekuensi tinggi oleh RC LPF orde-1: |H(f)| = 1 / sqrt(1 + (f/fc)^2)
+          const lpfMag = useFilter ? 1 / Math.sqrt(1 + Math.pow(fSig / Math.max(1, fc), 2)) : 1;
+
+          const rawPeakVout = m * vpk + vOff;
+          const filteredPeak = (m * vpk * lpfMag) + vOff;
+          const finalPeak = useClamp ? Math.min(vref, Math.max(0, filteredPeak)) : filteredPeak;
+
+          const isClipping = useClamp && (filteredPeak > vref || filteredPeak < 0);
+          const nyquistOk = fs > 2 * fSig;
+
+          if (nyquistOk) {
+            nyquistBadge.textContent = `NYQUIST OK (${fs} > ${2 * fSig}Hz)`;
+            nyquistBadge.className = 'px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          } else {
+            nyquistBadge.textContent = `ALIASING! (${fs} ≤ ${2 * fSig}Hz)`;
+            nyquistBadge.className = 'px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+          }
+
+          if (isClipping) {
+            clipBadge.textContent = 'CLIPPING AKTIF';
+            clipBadge.className = 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
+          } else {
+            clipBadge.textContent = 'NO CLIP';
+            clipBadge.className = 'px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+          }
+
+          const dPeak = Math.min(levels - 1, Math.max(0, Math.floor(Math.max(0, finalPeak) / qStep)));
+          const hexPeak = '0x' + dPeak.toString(16).toUpperCase().padStart(Math.ceil(bits / 4), '0');
+          const binPeak = dPeak.toString(2).padStart(bits, '0');
+
+          readSlope.textContent = `m = ${m.toFixed(3)} | Vo = ${vOff.toFixed(2)}V`;
+          readVout.textContent = `${finalPeak.toFixed(3)} V (raw ${rawPeakVout.toFixed(2)}V)`;
+          readLSB.textContent = `${(qStep * 1000).toFixed(2)} mV (±${((qStep * 1000) / 2).toFixed(2)}mV)`;
+          readDec.textContent = `${dPeak}`;
+          readHexBin.textContent = `${hexPeak} | ${binPeak}`;
+          readFcSqnr.textContent = `${fc >= 1000 ? (fc / 1000).toFixed(2) + 'k' : fc.toFixed(0)}Hz | ${sqnr.toFixed(1)}dB`;
+
+          const w = canvas.width / (window.devicePixelRatio || 1);
+          const h = 270;
+          if (w <= 0) return;
+          ctx.clearRect(0, 0, w, h);
+
+          const padL = 46;
+          const padR = 14;
+          const padT = 16;
+          const padB = 26;
+          const pw = Math.max(80, w - padL - padR);
+          const ph = Math.max(80, h - padT - padB);
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          ctx.strokeRect(padL, padT, pw, ph);
+
+          const yMin = Math.min(-6, vinMin * 1.15);
+          const yMax = Math.max(vref * 1.15, Math.abs(rawPeakVout) * 1.1, 6);
+          const mapY = (v) => padT + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+          // Garis 0V dan Vref
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(padL, mapY(0));
+          ctx.lineTo(padL + pw, mapY(0));
+          ctx.moveTo(padL, mapY(vref));
+          ctx.lineTo(padL + pw, mapY(vref));
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const windowSec = 0.01; // jendela waktu 10 ms
+          const steps = 220;
+
+          // Trace 1: Sinyal Sensor Asli (Abu)
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const t = (i / steps) * windowSec;
+            const x = padL + (i / steps) * pw;
+            const sIn = vpk * Math.sin(2 * Math.PI * fSig * t);
+            const y = mapY(sIn);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // Trace 2: Sinyal Terkondisi + Filter + Clamping (Cyan) & Tangga Kuantisasi (Amber)
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const t = (i / steps) * windowSec;
+            const x = padL + (i / steps) * pw;
+            const sIn = vpk * Math.sin(2 * Math.PI * fSig * t);
+            let sCond = m * sIn * lpfMag + vOff;
+            if (useClamp) sCond = Math.min(vref, Math.max(0, sCond));
+            const y = mapY(sCond);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // Titik sampel ADC & tangga kuantisasi
+          const sampleCount = Math.min(90, Math.max(2, Math.floor(fs * windowSec)));
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let k = 0; k < sampleCount; k++) {
+            const ts = k / Math.max(1, fs);
+            if (ts > windowSec) break;
+            const x = padL + (ts / windowSec) * pw;
+            const sIn = vpk * Math.sin(2 * Math.PI * fSig * ts);
+            let sCond = m * sIn * lpfMag + vOff;
+            if (useClamp) sCond = Math.min(vref, Math.max(0, sCond));
+            const code = Math.min(levels - 1, Math.max(0, Math.floor(Math.max(0, sCond) / qStep)));
+            const qVal = code * qStep;
+            const yq = mapY(qVal);
+            if (k === 0) ctx.moveTo(x, yq);
+            else ctx.lineTo(x, yq);
+
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(x, yq, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '11px JetBrains Mono';
+          ctx.fillText(`${yMax.toFixed(0)}V`, 6, padT + 10);
+          ctx.fillText('0V', 14, mapY(0) + 4);
+        } catch (err) {
+          console.error('SC draw error:', err);
+        }
+      }
+
+      [
+        inMinEl, inMaxEl, ampSlider, freqSlider, fsSlider,
+        outMinEl, outMaxEl, vrefEl, bitsEl, rEl, cEl, useFilterEl, useClampEl
+      ].forEach((el) => {
+        el.addEventListener('input', draw);
+        el.addEventListener('change', draw);
+      });
+
+      resetBtn.addEventListener('click', () => {
+        inMinEl.value = '-5';
+        inMaxEl.value = '5';
+        ampSlider.value = '5';
+        freqSlider.value = '200';
+        fsSlider.value = '1000';
+        outMinEl.value = '0';
+        outMaxEl.value = '5';
+        vrefEl.value = '5';
+        bitsEl.value = '10';
+        rEl.value = '10';
+        cEl.value = '100';
+        useFilterEl.checked = true;
+        useClampEl.checked = true;
+        draw();
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+    })();
+
+    // =========================================================================
+    // HALAMAN 3: SIMULASI LOGIC ANALYZER SINYAL SOC & SAR ADC
+    // =========================================================================
+    (function initSOCLab() {
+      const canvas = document.getElementById('socAnalyzerCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const cpuEl = document.getElementById('socCpuMhz');
+      const prescEl = document.getElementById('socPresc');
+      const bitsEl = document.getElementById('socNbits');
+      const acqEl = document.getElementById('socAcqCy');
+      const ovhEl = document.getElementById('socOvhCy');
+      const trigModeEl = document.getElementById('socTrigMode');
+      const readMethodEl = document.getElementById('socReadMethod');
+
+      const picuBtn = document.getElementById('socPicuBtn');
+      const stepBtn = document.getElementById('socStepBtn');
+      const pauseBtn = document.getElementById('socPauseBtn');
+
+      const banner = document.getElementById('socStatusBanner');
+      const bannerMsg = document.getElementById('socBannerMsg');
+      const bannerPhase = document.getElementById('socBannerPhase');
+      const sarBitHint = document.getElementById('socSarBitHint');
+
+      const calcFclk = document.getElementById('socCalcFclk');
+      const calcTconv = document.getElementById('socCalcTconv');
+      const calcTtotal = document.getElementById('socCalcTtotal');
+      const calcFsmax = document.getElementById('socCalcFsmax');
+
+      let running = false;
+      let paused = false;
+      let progress = 0; // 0..1 selama satu siklus konversi
+      let lastTs = performance.now();
+      let timerAccum = 0;
+
+      function computeTimes() {
+        const fCpu = Math.max(1e6, (parseFloat(cpuEl.value) || 16) * 1e6);
+        const presc = Math.max(1, parseInt(prescEl.value, 10) || 32);
+        const nBits = parseInt(bitsEl.value, 10) || 10;
+        const nAcq = Math.max(1, parseInt(acqEl.value, 10) || 2);
+        const nOvh = Math.max(0, parseInt(ovhEl.value, 10) || 1);
+
+        const fClkAdc = fCpu / presc;
+        const tClkAdc = 1 / fClkAdc;
+        const tAcq = nAcq * tClkAdc;
+        const tConv = (nBits + nOvh) * tClkAdc;
+        const tTotal = tAcq + tConv;
+        const fsMax = tTotal > 0 ? 1 / tTotal : 0;
+        return { fClkAdc, tClkAdc, tAcq, tConv, tTotal, fsMax, nBits };
+      }
+
+      function fireSOC(origin) {
+        if (running) {
+          banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-rose-950/75 border border-rose-500/60 text-xs font-mono text-rose-200 flex flex-wrap items-center justify-between gap-2';
+          bannerMsg.textContent = `PERINGATAN RE-TRIGGERING (${origin}): SOC dipicu saat BUSY masih aktif! Data bisa korup.`;
+          return;
+        }
+        running = true;
+        paused = false;
+        pauseBtn.textContent = 'Pause';
+        progress = 0.01;
+        banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-lab-darkCard border border-cyan-500/35 text-xs font-mono text-cyan-200 flex flex-wrap items-center justify-between gap-2';
+        bannerMsg.textContent = `STATUS: Siklus SOC aktif (${origin}) — Memproses S&H dan SAR bit-by-bit.`;
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(280, rect.width * dpr);
+        canvas.height = 295 * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawChannel(name, yTop, hRow, fnHigh, strokeCol, w) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px JetBrains Mono';
+        ctx.fillText(name, 10, yTop + hRow * 0.65);
+
+        const x0 = 96;
+        const x1 = w - 16;
+        const span = Math.max(60, x1 - x0);
+
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const nPts = 200;
+        for (let i = 0; i <= nPts; i++) {
+          const u = i / nPts;
+          const px = x0 + u * span;
+          const py = fnHigh(u) ? yTop + 6 : yTop + hRow - 6;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        const tInfo = computeTimes();
+        calcFclk.textContent = tInfo.fClkAdc >= 1e6
+          ? `${(tInfo.fClkAdc / 1e6).toFixed(2)} MHz`
+          : `${(tInfo.fClkAdc / 1e3).toFixed(1)} kHz`;
+        calcTconv.textContent = `${(tInfo.tConv * 1e6).toFixed(2)} μs`;
+        calcTtotal.textContent = `${(tInfo.tTotal * 1e6).toFixed(2)} μs`;
+        calcFsmax.textContent = tInfo.fsMax >= 1e6
+          ? `${(tInfo.fsMax / 1e6).toFixed(2)} MSPS`
+          : `${(tInfo.fsMax / 1e3).toFixed(2)} kSPS`;
+
+        const trigMode = trigModeEl.value;
+        if (trigMode === 'timer' && !paused) {
+          timerAccum += dt;
+          if (timerAccum >= 1.7) {
+            timerAccum = 0;
+            fireSOC('Timer Periodik');
+          }
+        }
+
+        if (running && !paused) {
+          progress += dt / 1.35;
+          if (progress >= 1) {
+            progress = 0;
+            running = false;
+            bannerMsg.textContent = `STATUS: EOC selesai (${readMethodEl.value.toUpperCase()}) — Data digital siap dibaca.`;
+            if (trigMode === 'freerun') {
+              fireSOC('Free-Running EOC');
+            }
+          }
+        }
+
+        const acqSplit = Math.min(0.45, Math.max(0.12, tInfo.tAcq / Math.max(1e-12, tInfo.tTotal)));
+        if (!running) {
+          bannerPhase.textContent = 'FASE: IDLE / READY';
+          sarBitHint.textContent = 'SAR: Menunggu SOC';
+        } else if (progress < acqSplit) {
+          bannerPhase.textContent = 'FASE 1: SAMPLE (t_acq)';
+          sarBitHint.textContent = 'S&H: Mengisi Kapasitor';
+        } else if (progress < 0.85) {
+          bannerPhase.textContent = 'FASE 2: HOLD & SAR (T_conv)';
+          const convFrac = (progress - acqSplit) / Math.max(0.05, 0.85 - acqSplit);
+          const bitIdx = Math.min(tInfo.nBits - 1, Math.floor(convFrac * tInfo.nBits));
+          const bitLabel = bitIdx === 0 ? 'MSB' : (bitIdx === tInfo.nBits - 1 ? 'LSB' : `Bit ${tInfo.nBits - 1 - bitIdx}`);
+          sarBitHint.textContent = `SAR: Uji ${bitLabel}`;
+        } else {
+          bannerPhase.textContent = 'FASE 3: EOC & READOUT';
+          sarBitHint.textContent = `Baca via ${readMethodEl.value.toUpperCase()}`;
+        }
+
+        const w = canvas.width / (window.devicePixelRatio || 1);
+        if (w > 0) {
+          ctx.clearRect(0, 0, w, 295);
+          drawChannel('CLK_ADC', 6, 42, (u) => Math.floor(u * 32) % 2 === 0, '#38bdf8', w);
+          drawChannel('SOC', 52, 42, (u) => running && u < 0.14 && progress < 0.25, '#f59e0b', w);
+          drawChannel('BUSY', 98, 42, (u) => running && progress >= acqSplit && progress < 0.85 && u <= progress, '#f43f5e', w);
+          drawChannel('EOC/DRDY', 144, 42, (u) => (!running || progress >= 0.85) && u >= 0.15, '#10b981', w);
+          drawChannel('/RD(/OE)', 190, 42, (u) => !(running && progress >= 0.85 && u > 0.65 && u < 0.92), '#a78bfa', w);
+
+          // Bar progres fase SAR di bagian bawah
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '11px JetBrains Mono';
+          ctx.fillText('SIKLUS', 10, 265);
+          const bx0 = 96;
+          const bw = Math.max(60, w - 112);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(bx0, 248, bw, 22);
+          ctx.fillStyle = '#22d3ee';
+          ctx.fillRect(bx0, 248, bw * (running ? progress : 1), 22);
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      picuBtn.addEventListener('click', () => fireSOC('Tombol Manual'));
+      stepBtn.addEventListener('click', () => {
+        if (!running) {
+          running = true;
+          paused = true;
+          pauseBtn.textContent = 'Lanjut';
+          progress = 0.15;
+        } else {
+          paused = true;
+          pauseBtn.textContent = 'Lanjut';
+          progress += 0.15;
+          if (progress >= 1) {
+            progress = 0;
+            running = false;
+            bannerMsg.textContent = 'STATUS: EOC selesai (step mode).';
+          }
+        }
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        paused = !paused;
+        pauseBtn.textContent = paused ? 'Lanjut' : 'Pause';
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+      requestAnimationFrame(loop);
+    })();
+
+    // =========================================================================
+    // HALAMAN 4: SIMULASI PWM & FILTER RC LOW-PASS
+    // =========================================================================
+    (function initPWMLab() {
+      const canvas = document.getElementById('pwmScopeCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const modeSel = document.getElementById('pwmModeSel');
+      const clkEl = document.getElementById('pwmClkMhz');
+      const prescEl = document.getElementById('pwmPresc');
+      const topEl = document.getElementById('pwmTopVal');
+      const dutyRange = document.getElementById('pwmDutyRange');
+      const dutyLabel = document.getElementById('pwmDutyPctLabel');
+      const vhighEl = document.getElementById('pwmVhighIn');
+      const targetVavgEl = document.getElementById('pwmTargetVavg');
+      const loadREl = document.getElementById('pwmLoadR');
+      const fltREl = document.getElementById('pwmFltR');
+      const fltCEl = document.getElementById('pwmFltC');
+      const resetBtn = document.getElementById('pwmResetBtn');
+
+      const filterRatioBadge = document.getElementById('pwmFilterRatioBadge');
+      const readFreq = document.getElementById('pwmReadFreq');
+      const readPeriod = document.getElementById('pwmReadPeriod');
+      const readVavg = document.getElementById('pwmReadVavg');
+      const readPower = document.getElementById('pwmReadPower');
+      const readOCR = document.getElementById('pwmReadOCR');
+      const readRes = document.getElementById('pwmReadRes');
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(280, rect.width * dpr);
+        canvas.height = 265 * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render();
+      }
+
+      function render(fromTargetVavg) {
+        const mode = modeSel.value;
+        const fClk = Math.max(1e5, (parseFloat(clkEl.value) || 16) * 1e6);
+        const presc = Math.max(1, parseInt(prescEl.value, 10) || 1);
+        const top = Math.max(4, parseInt(topEl.value, 10) || 799);
+        const vHigh = Math.max(0.5, parseFloat(vhighEl.value) || 12);
+        const rLoad = Math.max(0.5, parseFloat(loadREl.value) || 10);
+        const rFlt = Math.max(10, (parseFloat(fltREl.value) || 10) * 1000);
+        const cFlt = Math.max(1e-12, (parseFloat(fltCEl.value) || 1) * 1e-6);
+
+        let dutyPct = Math.min(100, Math.max(0, parseFloat(dutyRange.value) || 0));
+        if (fromTargetVavg) {
+          const tV = Math.min(vHigh, Math.max(0, parseFloat(targetVavgEl.value) || 0));
+          dutyPct = (tV / vHigh) * 100;
+          dutyRange.value = dutyPct.toFixed(1);
+        } else {
+          targetVavgEl.value = ((dutyPct / 100) * vHigh).toFixed(2);
+        }
+
+        dutyLabel.textContent = `${dutyPct.toFixed(1)}%`;
+        const dRatio = dutyPct / 100;
+
+        const fPwm = mode === 'fast'
+          ? fClk / (presc * (top + 1))
+          : fClk / (2 * presc * top);
+        const tPwm = 1 / fPwm;
+        const vAvg = dRatio * vHigh;
+        const vRms = vHigh * Math.sqrt(dRatio);
+        const pAvg = (Math.pow(vHigh, 2) / rLoad) * dRatio;
+
+        const ocr = mode === 'fast'
+          ? Math.max(0, Math.min(top, Math.round(dRatio * (top + 1)) - 1))
+          : Math.max(0, Math.min(top, Math.round(dRatio * top)));
+        const resBit = Math.log2(top + 1);
+
+        const fc = 1 / (2 * Math.PI * rFlt * cFlt);
+        const ratio = fPwm / Math.max(1e-3, fc);
+        filterRatioBadge.textContent = `f_c = ${fc >= 1000 ? (fc / 1000).toFixed(2) + 'k' : fc.toFixed(1)}Hz (${ratio.toFixed(1)}x di bawah f_PWM)`;
+
+        readFreq.textContent = fPwm >= 1e6
+          ? `${(fPwm / 1e6).toFixed(2)} MHz`
+          : fPwm >= 1e3
+            ? `${(fPwm / 1e3).toFixed(2)} kHz`
+            : `${fPwm.toFixed(1)} Hz`;
+        readPeriod.textContent = tPwm < 1e-3 ? `${(tPwm * 1e6).toFixed(2)} μs` : `${(tPwm * 1e3).toFixed(2)} ms`;
+        readVavg.textContent = `${vAvg.toFixed(2)} V`;
+        readPower.textContent = `${vRms.toFixed(2)}V | ${pAvg.toFixed(2)} W`;
+        readOCR.textContent = `${ocr}`;
+        readRes.textContent = `${resBit.toFixed(2)} bit`;
+
+        const w = canvas.width / (window.devicePixelRatio || 1);
+        const h = 265;
+        if (w <= 0) return;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 44;
+        const padR = 14;
+        const padT = 18;
+        const padB = 26;
+        const pw = Math.max(80, w - padL - padR);
+        const ph = Math.max(80, h - padT - padB);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.strokeRect(padL, padT, pw, ph);
+
+        const yTop = padT + 14;
+        const yBot = padT + ph - 14;
+        const yAvg = yBot - dRatio * (yBot - yTop);
+
+        // Garis V_avg (Amber)
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(padL, yAvg);
+        ctx.lineTo(padL + pw, yAvg);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Gelombang PWM (Hijau) - 4 siklus
+        const cycles = 4;
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let c = 0; c < cycles; c++) {
+          const x0 = padL + (pw * c) / cycles;
+          const x1 = padL + (pw * (c + 1)) / cycles;
+          const cw = x1 - x0;
+          if (mode === 'fast') {
+            const xOn = x0 + cw * dRatio;
+            if (c === 0) ctx.moveTo(x0, dRatio > 0 ? yTop : yBot);
+            ctx.lineTo(x0, dRatio > 0 ? yTop : yBot);
+            ctx.lineTo(xOn, dRatio > 0 ? yTop : yBot);
+            ctx.lineTo(xOn, dRatio < 1 ? yBot : yTop);
+            ctx.lineTo(x1, dRatio < 1 ? yBot : yTop);
+          } else {
+            const half = (cw * dRatio) / 2;
+            const mid = (x0 + x1) / 2;
+            if (c === 0) ctx.moveTo(x0, yBot);
+            ctx.lineTo(mid - half, yBot);
+            ctx.lineTo(mid - half, dRatio > 0 ? yTop : yBot);
+            ctx.lineTo(mid + half, dRatio > 0 ? yTop : yBot);
+            ctx.lineTo(mid + half, yBot);
+            ctx.lineTo(x1, yBot);
+          }
+        }
+        ctx.stroke();
+
+        // Gelombang Keluaran Terfilter RC (Cyan)
+        const rippleAmpPx = Math.min((yBot - yTop) * 0.35, ((yBot - yTop) * 0.25) / Math.max(1, ratio / 10));
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        const pts = 200;
+        for (let i = 0; i <= pts; i++) {
+          const u = i / pts;
+          const px = padL + u * pw;
+          const ripple = rippleAmpPx * Math.sin(2 * Math.PI * cycles * u);
+          const py = Math.min(yBot, Math.max(yTop, yAvg + ripple));
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px JetBrains Mono';
+        ctx.fillText(`${vHigh.toFixed(0)}V`, 6, yTop + 4);
+        ctx.fillText('0V', 14, yBot + 4);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText(`Vavg=${vAvg.toFixed(2)}V`, padL + 8, Math.max(padT + 12, yAvg - 5));
+      }
+
+      [modeSel, clkEl, prescEl, topEl, dutyRange, vhighEl, loadREl, fltREl, fltCEl].forEach((el) => {
+        el.addEventListener('input', () => render(false));
+        el.addEventListener('change', () => render(false));
+      });
+
+      targetVavgEl.addEventListener('input', () => render(true));
+      targetVavgEl.addEventListener('change', () => render(true));
+
+      resetBtn.addEventListener('click', () => {
+        modeSel.value = 'fast';
+        clkEl.value = '16';
+        prescEl.value = '1';
+        topEl.value = '799';
+        dutyRange.value = '37.5';
+        vhighEl.value = '12';
+        targetVavgEl.value = '4.5';
+        loadREl.value = '10';
+        fltREl.value = '10';
+        fltCEl.value = '1';
+        render(false);
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+    })();
+
+    // =========================================================================
+    // HALAMAN 5: SIMULASI ADDRESS BUS, MEMORY MAP & DATA BUS
+    // =========================================================================
+    (function initBusLab() {
+      const canvas = document.getElementById('busMapCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const hexInput = document.getElementById('busHexInput');
+      const decodeModeEl = document.getElementById('busDecodeMode');
+      const addrRange = document.getElementById('busAddrRange');
+      const addrSummary = document.getElementById('busAddrSummary');
+      const ctrlSigEl = document.getElementById('busCtrlSignal');
+      const dataStateEl = document.getElementById('busDataState');
+      const jumpBtns = document.querySelectorAll('.bus-jump-btn');
+
+      const bitCells = document.getElementById('busBitCells');
+      const statusBadge = document.getElementById('busStatusBadge');
+
+      const boxEprom = document.getElementById('boxCsEprom');
+      const textEprom = document.getElementById('textCsEprom');
+      const boxRam1 = document.getElementById('boxCsRam1');
+      const textRam1 = document.getElementById('textCsRam1');
+      const boxRam2 = document.getElementById('boxCsRam2');
+      const textRam2 = document.getElementById('textCsRam2');
+
+      let addrVal = 0x8420;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(280, rect.width * dpr);
+        canvas.height = 235 * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render();
+      }
+
+      function renderBits(addr, isPartial) {
+        bitCells.innerHTML = '';
+        for (let b = 15; b >= 0; b--) {
+          const bit = (addr >> b) & 1;
+          const isUpper = b >= 13;
+          const isIgnored = isPartial && b === 14;
+          const div = document.createElement('div');
+          div.className = `p-1.5 rounded-lg border ${
+            isIgnored
+              ? 'bg-amber-950/50 border-amber-500/40 text-amber-200'
+              : isUpper
+                ? 'bg-cyan-950/60 border-cyan-500/40 text-cyan-200'
+                : 'bg-lab-darkBg border-lab-darkBorder text-slate-400'
+          }`;
+          div.innerHTML = `<div class="text-[10px]">A${b}</div><div class="font-bold text-white">${isIgnored ? 'X' : bit}</div>`;
+          bitCells.appendChild(div);
+        }
+      }
+
+      function render() {
+        addrVal = Math.min(0xFFFF, Math.max(0, addrVal));
+        const hexStr = addrVal.toString(16).toUpperCase().padStart(4, '0');
+        hexInput.value = hexStr;
+        addrRange.value = String(addrVal);
+        addrSummary.textContent = `0x${hexStr} (${addrVal})`;
+
+        const isPartial = decodeModeEl.value === 'partial';
+        renderBits(addrVal, isPartial);
+
+        // Pada Partial Decoding (A14 diabaikan), bit A14 dipaksa 0 untuk mengecek mirror
+        const effAddr = isPartial ? (addrVal & ~(1 << 14)) : addrVal;
+
+        const csEprom = effAddr <= 0x3FFF ? 0 : 1;
+        const csRam1 = (effAddr >= 0x8000 && effAddr <= 0x9FFF) ? 0 : 1;
+        const csRam2 = (effAddr >= 0xA000 && effAddr <= 0xBFFF) ? 0 : 1;
+
+        function paintCs(box, txt, label, bit, activeBorder, activeText) {
+          if (bit === 0) {
+            box.className = `p-3 rounded-xl bg-lab-darkCard border-2 ${activeBorder}`;
+            txt.className = `text-sm font-bold mt-1 ${activeText}`;
+            txt.textContent = `/${label} = 0 (AKTIF)`;
+          } else {
+            box.className = 'p-3 rounded-xl bg-lab-darkCard border border-lab-darkBorder opacity-75';
+            txt.className = 'text-sm font-bold mt-1 text-slate-400';
+            txt.textContent = `/${label} = 1 (Hi-Z)`;
+          }
+        }
+
+        paintCs(boxEprom, textEprom, 'CS_EPROM', csEprom, 'border-cyan-400', 'text-cyan-300');
+        paintCs(boxRam1, textRam1, 'CS_RAM1', csRam1, 'border-emerald-400', 'text-emerald-300');
+        paintCs(boxRam2, textRam2, 'CS_RAM2', csRam2, 'border-amber-400', 'text-amber-300');
+
+        let selName = 'TIDAK ADA (ALL Hi-Z)';
+        if (csEprom === 0) selName = 'EPROM (0000H–3FFFH)';
+        else if (csRam1 === 0) selName = 'RAM 1 (8000H–9FFFH)';
+        else if (csRam2 === 0) selName = 'RAM 2 (A000H–BFFFH)';
+
+        const hasConflict = dataStateEl.value === 'conflict';
+        if (hasConflict) {
+          statusBadge.textContent = '⚠ BUS CONTENTION (1 vs 0)';
+          statusBadge.className = 'px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/50';
+        } else {
+          statusBadge.textContent = `${selName} • ${ctrlSigEl.value}`;
+          statusBadge.className = 'px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        }
+
+        const w = canvas.width / (window.devicePixelRatio || 1);
+        const h = 235;
+        if (w <= 0) return;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 16;
+        const padR = 16;
+        const barW = Math.max(120, w - padL - padR);
+        const yBar = 36;
+        const hBar = 44;
+
+        // Peta ruang alamat 0000H..FFFFH (65536 lokasi)
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(padL, yBar, barW, hBar);
+
+        const drawSeg = (startHex, endHex, color, label) => {
+          const sx = padL + (startHex / 65536) * barW;
+          const sw = Math.max(18, ((endHex - startHex + 1) / 65536) * barW);
+          ctx.fillStyle = color;
+          ctx.fillRect(sx, yBar, sw, hBar);
+          ctx.fillStyle = '#060a12';
+          ctx.font = 'bold 10px JetBrains Mono';
+          ctx.fillText(label, sx + 4, yBar + 26);
+        };
+
+        drawSeg(0x0000, 0x3FFF, '#22d3ee', 'EPROM');
+        drawSeg(0x8000, 0x9FFF, '#10b981', 'RAM1');
+        drawSeg(0xA000, 0xBFFF, '#f59e0b', 'RAM2');
+
+        // Penunjuk alamat aktif
+        const ptrX = padL + (addrVal / 65536) * barW;
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(ptrX, yBar - 10);
+        ctx.lineTo(ptrX, yBar + hBar + 10);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px JetBrains Mono';
+        ctx.fillText(`0x${hexStr}`, Math.min(w - 64, Math.max(padL, ptrX - 20)), yBar - 14);
+
+        // Info bar bawah canvas: ALE/Latch, Control Bus & Data Bus
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(padL, 106, barW, 108);
+        ctx.strokeStyle = '#334155';
+        ctx.strokeRect(padL, 106, barW, 108);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '11px JetBrains Mono';
+        ctx.fillText(`Perangkat Terpilih : ${selName}`, padL + 12, 128);
+        ctx.fillText(`Operasi & Kontrol   : ${ctrlSigEl.value === 'RD' ? '/RD=0, /WR=1 (Baca)' : '/WR=0, /RD=1 (Tulis)'} • ALE Latch Aktif`, padL + 12, 150);
+        ctx.fillStyle = hasConflict ? '#fb7185' : '#34d399';
+        ctx.fillText(
+          hasConflict
+            ? 'Status Data Bus    : KONFLIK BUS (Dua driver melawan logika 1 & 0!)'
+            : 'Status Data Bus    : AMAN (Perangkat tidak dipilih dalam kondisi Hi-Z)',
+          padL + 12,
+          172
+        );
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(
+          isPartial
+            ? 'Mode Decoding      : Partial Decoding (A14 diabaikan → dapat terjadi mirroring)'
+            : 'Mode Decoding      : Full Decoding (Setiap alamat unik tanpa mirroring)',
+          padL + 12,
+          194
+        );
+      }
+
+      hexInput.addEventListener('input', () => {
+        const clean = hexInput.value.replace(/[^0-9a-fA-F]/g, '');
+        if (clean.length > 0) {
+          addrVal = parseInt(clean, 16);
+          render();
+        }
+      });
+
+      addrRange.addEventListener('input', () => {
+        addrVal = parseInt(addrRange.value, 10) || 0;
+        render();
+      });
+
+      [decodeModeEl, ctrlSigEl, dataStateEl].forEach((el) => {
+        el.addEventListener('change', render);
+      });
+
+      jumpBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          addrVal = parseInt(btn.getAttribute('data-addr'), 16);
+          render();
+        });
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+    })();
+
+    // =========================================================================
+    // HALAMAN 6: CHEAT SHEET FILTER, PENCARIAN, SALIN & CETAK
+    // =========================================================================
+    (function initCheatSheetPage() {
+      const searchInput = document.getElementById('cheatSearchInput');
+      const filterBtns = document.querySelectorAll('.cheat-filter-btn');
+      const cards = document.querySelectorAll('.cheat-card');
+      const copyAllBtn = document.getElementById('cheatCopyAllBtn');
+      const printBtn = document.getElementById('cheatPrintBtn');
+
+      let activeTopic = 'all';
+
+      function filterCards() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        cards.forEach((card) => {
+          const topic = card.getAttribute('data-topic');
+          const text = card.innerText.toLowerCase();
+          const matchTopic = activeTopic === 'all' || topic === activeTopic;
+          const matchQuery = !q || text.includes(q);
+          card.classList.toggle('hidden', !(matchTopic && matchQuery));
+        });
+      }
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTopic = btn.getAttribute('data-filter');
+          filterBtns.forEach((b) => {
+            const selected = b.getAttribute('data-filter') === activeTopic;
+            b.className = selected
+              ? 'cheat-filter-btn px-3 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold'
+              : 'cheat-filter-btn px-3 py-2 rounded-xl bg-lab-darkCard text-slate-200 border border-lab-darkBorder';
+          });
+          filterCards();
+        });
+      });
+
+      searchInput.addEventListener('input', filterCards);
+
+      document.querySelectorAll('.copy-single-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('.cheat-card');
+          if (!card) return;
+          const formulaText = card.querySelector('.formula-box')?.innerText.trim() || '';
+          copyPlainText(formulaText, 'Rumus topik berhasil disalin.');
+        });
+      });
+
+      copyAllBtn.addEventListener('click', () => {
+        const visibleTexts = [];
+        cards.forEach((c) => {
+          if (!c.classList.contains('hidden')) {
+            visibleTexts.push(c.innerText.trim());
+          }
+        });
+        copyPlainText(visibleTexts.join('\n\n---\n\n'), 'Semua rumus yang tampil berhasil disalin.');
+      });
+
+      printBtn.addEventListener('click', () => {
+        window.print();
+      });
+    })();
+  </script>
+</body>
+</html>
